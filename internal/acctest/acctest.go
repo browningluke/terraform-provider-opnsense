@@ -162,7 +162,8 @@ func MinVersionPreCheck(t *testing.T, minVersion string) {
 
 // PluginPreCheck skips the test when the plugin that serves endpoint (an API
 // path such as "/api/dyndns/settings/get") is not installed: OPNsense answers
-// 404 for controllers it doesn't have. The CI image ships no plugins.
+// 404 for controllers it doesn't have. CI installs the plugins listed in
+// scripts/opnsense-plugins.txt.
 func PluginPreCheck(t *testing.T, plugin, endpoint string) {
 	t.Helper()
 	AccPreCheck(t)
