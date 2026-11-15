@@ -80,7 +80,7 @@ jobs:
               "unbound": ["unbound"],
               "ipsec": ["ipsec"],
               "other": ["auth", "captiveportal", "core", "cron", "dhcrelay",
-                        "diagnostics", "dnsmasq", "dyndns", "interfaces", "kea",
+                        "diagnostics", "dnsmasq", "dyndns", "haproxy", "interfaces", "kea",
                         "monit", "openvpn", "quagga", "routes", "routing", "syslog",
                         "trafficshaper", "trust", "wireguard"],
           }
