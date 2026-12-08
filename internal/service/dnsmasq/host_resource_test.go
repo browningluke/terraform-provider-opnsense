@@ -137,6 +137,7 @@ func TestAccDnsmasqHostResource_WithOptionalFields(t *testing.T) {
 					resource.TestCheckTypeSetElemAttr("opnsense_dnsmasq_host.test", "hardware_addresses.*", "11:22:33:44:55:66"),
 					resource.TestCheckResourceAttr("opnsense_dnsmasq_host.test", "description", "Updated description"),
 					resource.TestCheckResourceAttr("opnsense_dnsmasq_host.test", "comment", "Updated comment"),
+					resource.TestCheckResourceAttr("opnsense_dnsmasq_host.test", "lease_time", "3600"),
 				),
 			},
 			// Delete testing automatically occurs in TestCase
@@ -193,6 +194,7 @@ resource "opnsense_dnsmasq_host" "test" {
   is_ignored      = %[4]t
   ip_addresses    = [%[5]q]
 %[6]s%[7]s%[8]s  client_id       = %[9]q
+  lease_time      = 3600
   description     = %[10]q
   comment         = %[11]q
 }
