@@ -1,12 +1,9 @@
 name: Go Generate Check
 
 on:
+  # Runs on every PR: it is a required check on main, so a path filter
+  # leaves PRs that only touch ignored paths blocked forever.
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - 'scripts/**'
-      - 'README.md'
-      - '.github/**'
 
 permissions:
   contents: read
