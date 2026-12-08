@@ -15,8 +15,11 @@ import json
 import os
 import select
 import socket
+import ssl
 import sys
 import time
+import urllib.error
+import urllib.request
 
 QEMU_GA_SOCKET = os.environ.get("QEMU_GA_SOCKET", "/tmp/qemu-virtserialport.sock")
 
@@ -112,14 +115,27 @@ def main():
     if err:
         print(f"[stderr] {err}", file=sys.stderr)
 
-    print("Upgrading opnsense package (carries the MVC d_nat fixes)...", flush=True)
-    # -y auto-confirms, -f reinstalls even if same version, then upgrade
-    code, out, err = guest_exec("/usr/sbin/pkg", ["upgrade", "-y", "opnsense"], max_wait_s=600)
-    print(f"pkg upgrade opnsense exit={code}")
-    if out:
-        print(out)
-    if err:
-        print(f"[stderr] {err}", file=sys.stderr)
+    # Upgrade everything, until pkg has nothing left. When pkg hits a conflict
+    # (26.7.11 replaced openssl35 with openssl) it re-solves and silently drops
+    # part of the plan, php85 and openssl among them; that VM stops in
+    # single-user mode on its next boot.
+    for attempt in range(3):
+        print(f"Upgrading all packages (pass {attempt + 1})...", flush=True)
+        code, out, err = guest_exec("/usr/sbin/pkg", ["upgrade", "-y"], max_wait_s=900)
+        print(f"pkg upgrade exit={code}")
+        if out:
+            print(out)
+        if err:
+            print(f"[stderr] {err}", file=sys.stderr)
+        if code != 0:
+            break
+        # pkg upgrade -n exits 1 while upgrades are still pending
+        pending, out, _ = guest_exec("/usr/sbin/pkg", ["upgrade", "-n"], max_wait_s=120)
+        if pending == 0:
+            break
+        print(f"packages still pending:\n{out}", flush=True)
+    else:
+        sys.exit("packages still pending after 3 pkg upgrade passes")
     if code != 0:
         # Fall back to opnsense-update with no flags (default is firmware update)
         print("pkg upgrade failed; trying opnsense-update -p (firmware patch)...", flush=True)
@@ -131,10 +147,6 @@ def main():
             print(f"[stderr] {err}", file=sys.stderr)
         if code != 0:
             sys.exit(f"both pkg upgrade and opnsense-update failed; last exit={code}")
-
-    print("Restarting configd + lighttpd to pick up the new MVC code...", flush=True)
-    guest_exec("/usr/local/sbin/configctl", ["webgui", "restart"], max_wait_s=60)
-    time.sleep(5)
 
     print("Verifying new version...", flush=True)
     code, out, _ = guest_exec("/usr/local/sbin/opnsense-version", [], max_wait_s=20)
@@ -149,6 +161,29 @@ def main():
             ".github/workflows/build-opnsense-image.yml and the workflow that "
             "calls build-opnsense-image-reusable.yml."
         )
+
+    # Boot the upgraded system once here, so a broken image fails this job
+    # instead of every test shard, and first-boot work is done before caching.
+    print("Rebooting the upgraded VM...", flush=True)
+    start_exec("/sbin/shutdown", ["-r", "now"])
+    deadline = time.monotonic() + 180
+    while ping() and time.monotonic() < deadline:
+        time.sleep(2)
+    if not wait_for_agent(max_wait_s=600):
+        sys.exit("guest agent did not answer within 10 minutes of the reboot; the upgraded image does not boot")
+    print("Guest agent is back; waiting for the web UI...", flush=True)
+    url = f"https://127.0.0.1:{os.environ.get('OPNSENSE_WEB_PORT', '8443')}/"
+    ctx = ssl._create_unverified_context()  # the VM's self-signed cert
+    deadline = time.monotonic() + 300
+    while True:
+        try:
+            with urllib.request.urlopen(url, context=ctx, timeout=10) as resp:
+                print(f"web UI answered HTTP {resp.status}", flush=True)
+                break
+        except (urllib.error.URLError, OSError) as exc:
+            if time.monotonic() > deadline:
+                sys.exit(f"web UI did not answer within 5 minutes of the reboot: {exc!r}")
+            time.sleep(5)
 
 
 if __name__ == "__main__":

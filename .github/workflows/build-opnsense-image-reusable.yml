@@ -73,7 +73,7 @@ jobs:
           qemu-system-x86_64 -m 6144 -smp 2 -hda opnsense-images/opnsense.qcow2 \
           -netdev user,id=user.0,hostfwd=tcp::${{ env.OPNSENSE_SSH_PORT }}-:22,hostfwd=tcp::${{ env.OPNSENSE_WEB_PORT }}-:443 \
           -device virtio-net,netdev=user.0 \
-          -chardev socket,path=/tmp/qemu-isa-serial.sock,server=on,wait=off,id=qga0 \
+          -chardev file,path=/tmp/opnsense-console.log,id=qga0 \
           -device isa-serial,chardev=qga0 \
           -device virtio-serial \
           -chardev socket,path=/tmp/qemu-virtconsole.sock,server=on,wait=off,id=qvt0 \
@@ -102,6 +102,9 @@ jobs:
             sleep 2
           done
           [ -d "/proc/${{ steps.start-vm.outputs.qemu-pid }}" ] && kill -9 "${{ steps.start-vm.outputs.qemu-pid }}" || true
+      - name: Show OPNsense console
+        if: failure()
+        run: tail -n 100 /tmp/opnsense-console.log || true
       - name: Stop opnsense VM
         if: always() && steps.start-vm.outputs.qemu-pid != ''
         run: kill -9 ${{ steps.start-vm.outputs.qemu-pid }} || true
