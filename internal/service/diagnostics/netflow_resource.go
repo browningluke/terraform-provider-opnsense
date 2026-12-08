@@ -99,6 +99,8 @@ func (r *netflowResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
+	hideLocalTarget(resourceModel, data.Targets)
+
 	// Preserve the ID from state (always "netflow_settings")
 	resourceModel.Id = data.Id
 
@@ -127,10 +129,17 @@ func (r *netflowResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	// Update upstream configuration
-	_, err = r.client.Diagnostics().NetflowSetConfig(ctx, resourceStruct)
+	result, err := r.client.Diagnostics().NetflowSetConfig(ctx, resourceStruct)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to update netflow config, got error: %s", err))
+		return
+	}
+
+	// Validation errors come back as HTTP 200 with result "failed".
+	if result.Result != "saved" {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("OPNsense rejected the netflow config (result: %q). Check interfaces and targets.", result.Result))
 		return
 	}
 
@@ -157,6 +166,8 @@ func (r *netflowResource) Update(ctx context.Context, req resource.UpdateRequest
 			fmt.Sprintf("Unable to parse updated netflow config, got error: %s", err))
 		return
 	}
+
+	hideLocalTarget(resourceModel, data.Targets)
 
 	// Preserve the ID
 	resourceModel.Id = data.Id

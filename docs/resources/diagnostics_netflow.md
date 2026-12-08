@@ -65,10 +65,10 @@ resource "opnsense_diagnostics_netflow" "netflow" {
 
 - `active_timeout` (Number) Active flow timeout, in seconds. Defaults to `1800`.
 - `egress_only_interfaces` (Set of String) Interfaces to capture egress-only Netflow data on. Defaults to `[]`.
-- `enabled` (Boolean) Enable Netflow data collection. Defaults to `false`.
+- `enabled` (Boolean) Whether to enable local Netflow data collection. Defaults to `false`.
 - `inactive_timeout` (Number) Inactive flow timeout, in seconds. Defaults to `15`.
 - `interfaces` (Set of String) Interfaces to capture Netflow data on. Defaults to `[]`.
-- `targets` (Set of String) Netflow collector targets, as `host:port` pairs. Defaults to `[]`.
+- `targets` (Set of String) Netflow collector targets, as `host:port` pairs. When `enabled` is `true`, OPNsense also adds the local collector `127.0.0.1:2056`, which does not need to be listed. Defaults to `[]`.
 - `version` (String) Netflow protocol version to export. Defaults to `"v9"`.
 
 ### Read-Only

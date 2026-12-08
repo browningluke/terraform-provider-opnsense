@@ -2,6 +2,7 @@ package diagnostics
 
 import (
 	"context"
+	"slices"
 	"sort"
 
 	"github.com/browningluke/opnsense-go/pkg/api"
@@ -55,7 +56,7 @@ func netflowResourceSchema() schema.Schema {
 				},
 			},
 			"enabled": schema.BoolAttribute{
-				MarkdownDescription: "Enable Netflow data collection. Defaults to `false`.",
+				MarkdownDescription: "Whether to enable local Netflow data collection. Defaults to `false`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             booldefault.StaticBool(false),
@@ -84,7 +85,7 @@ func netflowResourceSchema() schema.Schema {
 				},
 			},
 			"targets": schema.SetAttribute{
-				MarkdownDescription: "Netflow collector targets, as `host:port` pairs. Defaults to `[]`.",
+				MarkdownDescription: "Netflow collector targets, as `host:port` pairs. When `enabled` is `true`, OPNsense also adds the local collector `127.0.0.1:2056`, which does not need to be listed. Defaults to `[]`.",
 				Optional:            true,
 				Computed:            true,
 				ElementType:         types.StringType,
@@ -110,6 +111,19 @@ func netflowResourceSchema() schema.Schema {
 			},
 		},
 	}
+}
+
+// localTarget is appended to the targets by OPNsense when local collection is enabled.
+const localTarget = "127.0.0.1:2056"
+
+// hideLocalTarget drops the server-added local target unless the plan or state lists it.
+func hideLocalTarget(m *netflowResourceModel, prior types.Set) {
+	local := types.StringValue(localTarget)
+	if !m.Enabled.ValueBool() || slices.ContainsFunc(prior.Elements(), local.Equal) {
+		return
+	}
+	m.Targets = types.SetValueMust(types.StringType,
+		slices.DeleteFunc(slices.Clone(m.Targets.Elements()), local.Equal))
 }
 
 // convertNetflowSchemaToStruct converts TF schema to upstream API struct
