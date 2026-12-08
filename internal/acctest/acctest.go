@@ -10,6 +10,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/provider"
@@ -140,4 +142,111 @@ func setKeaDhcpv6Interface(t *testing.T, uri, key, secret, iface string) error {
 		return fmt.Errorf("unexpected result: %q", result.Result)
 	}
 	return nil
+}
+
+// MinVersionPreCheck skips the test when the target OPNsense is older than
+// minVersion (e.g. "26.7"), for features whose API does not exist there.
+// CI runs OPNsense 26.1; some resources need 26.7 or later.
+func MinVersionPreCheck(t *testing.T, minVersion string) {
+	t.Helper()
+	AccPreCheck(t)
+
+	have, err := opnsenseVersion()
+	if err != nil {
+		t.Fatalf("MinVersionPreCheck: %s", err)
+	}
+	if compareVersions(have, minVersion) < 0 {
+		t.Skipf("requires OPNsense %s or later; target runs %s", minVersion, have)
+	}
+}
+
+// PluginPreCheck skips the test when the plugin that serves endpoint (an API
+// path such as "/api/dyndns/settings/get") is not installed: OPNsense answers
+// 404 for controllers it doesn't have. The CI image ships no plugins.
+func PluginPreCheck(t *testing.T, plugin, endpoint string) {
+	t.Helper()
+	AccPreCheck(t)
+
+	resp, err := apiGet(endpoint)
+	if err != nil {
+		t.Fatalf("PluginPreCheck: %s", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		t.Skipf("requires the %s plugin", plugin)
+	}
+}
+
+func apiGet(path string) (*http.Response, error) {
+	req, err := http.NewRequest(http.MethodGet, os.Getenv("OPNSENSE_URI")+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("new request: %w", err)
+	}
+	req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString(
+		[]byte(os.Getenv("OPNSENSE_API_KEY")+":"+os.Getenv("OPNSENSE_API_SECRET"))))
+
+	client := &http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: os.Getenv("OPNSENSE_ALLOW_INSECURE") == "true"},
+	}}
+	return client.Do(req)
+}
+
+func opnsenseVersion() (string, error) {
+	resp, err := apiGet("/api/core/firmware/status")
+	if err != nil {
+		return "", fmt.Errorf("firmware status: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("firmware status: unexpected status %d", resp.StatusCode)
+	}
+
+	var status struct {
+		Product struct {
+			Version string `json:"product_version"`
+		} `json:"product"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&status); err != nil {
+		return "", fmt.Errorf("firmware status: decode: %w", err)
+	}
+	if status.Product.Version == "" {
+		return "", fmt.Errorf("firmware status: no product_version")
+	}
+	return status.Product.Version, nil
+}
+
+// compareVersions compares dotted numeric versions such as "26.1.6" and
+// "26.7", ignoring suffixes like "_1". Missing components count as 0.
+func compareVersions(a, b string) int {
+	pa, pb := versionParts(a), versionParts(b)
+	for i := 0; i < len(pa) || i < len(pb); i++ {
+		var x, y int
+		if i < len(pa) {
+			x = pa[i]
+		}
+		if i < len(pb) {
+			y = pb[i]
+		}
+		if x != y {
+			if x < y {
+				return -1
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
+func versionParts(v string) []int {
+	v, _, _ = strings.Cut(v, "_")
+	v, _, _ = strings.Cut(v, "-")
+	var out []int
+	for _, s := range strings.Split(v, ".") {
+		n, err := strconv.Atoi(s)
+		if err != nil {
+			break
+		}
+		out = append(out, n)
+	}
+	return out
 }
