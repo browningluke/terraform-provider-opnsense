@@ -35,7 +35,7 @@ data "opnsense_dnsmasq_range" "test" {
 					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "interface", "wan"),
 					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "lease_time", "4000"),
 					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "domain_type", "range"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "mode", ""),
+					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "mode.#", "0"),
 					resource.TestCheckNoResourceAttr("opnsense_dnsmasq_range.test", "prefix_length"),
 					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_range.test", "interface", "opnsense_dnsmasq_range.test", "interface"),
 					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_range.test", "start_address", "opnsense_dnsmasq_range.test", "start_address"),
@@ -57,13 +57,13 @@ data "opnsense_dnsmasq_range" "test" {
 resource "opnsense_dnsmasq_range" "test" {
   interface     = "wan"
   start_address = "10.0.2.0"
-  mode          = "static"
+  mode          = ["static"]
   domain_type   = "interface"
   domain        = "tfacc.internal"
   description   = "tfacc reservation-only"
 }`,
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "mode", "static"),
+					resource.TestCheckTypeSetElemAttr("opnsense_dnsmasq_range.test", "mode.*", "static"),
 					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "end_address", ""),
 					resource.TestCheckResourceAttr("opnsense_dnsmasq_range.test", "domain_type", "interface"),
 					resource.TestCheckNoResourceAttr("opnsense_dnsmasq_range.test", "lease_time"),
@@ -131,53 +131,66 @@ const dnsmasqSettingsBase = `
 resource "opnsense_dnsmasq_settings" "this" {
   enabled    = true
   interfaces = ["wan"]
-  port       = 0
   %s
 }`
 
 func TestAccDnsmasqSettingsResource(t *testing.T) {
+	r, ds := "opnsense_dnsmasq_settings.this", "data.opnsense_dnsmasq_settings.this"
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config:             `resource "opnsense_dnsmasq_settings" "this" {}`,
-				ResourceName:       "opnsense_dnsmasq_settings.this",
+				ResourceName:       r,
 				ImportState:        true,
 				ImportStateId:      "dnsmasq_settings",
 				ImportStatePersist: true,
 			},
 			{
-				Config: fmt.Sprintf(dnsmasqSettingsBase, `dhcp_log_dhcp = true
-  cache_size    = 500`) + `
+				Config: fmt.Sprintf(dnsmasqSettingsBase, `dns = {
+    port       = 0
+    cache_size = 500
+  }
+  dhcp = {
+    log_dhcp = true
+  }`) + `
 
 data "opnsense_dnsmasq_settings" "this" {
   depends_on = [opnsense_dnsmasq_settings.this]
 }`,
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "id", "dnsmasq_settings"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "enabled", "true"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "port", "0"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "dhcp_log_dhcp", "true"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "cache_size", "500"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "dhcp_host_ping", "true"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "no_ident", "true"),
-					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_settings.this", "id", "opnsense_dnsmasq_settings.this", "id"),
-					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_settings.this", "enabled", "opnsense_dnsmasq_settings.this", "enabled"),
-					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_settings.this", "port", "opnsense_dnsmasq_settings.this", "port"),
-					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_settings.this", "cache_size", "opnsense_dnsmasq_settings.this", "cache_size"),
-					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_settings.this", "dhcp_log_dhcp", "opnsense_dnsmasq_settings.this", "dhcp_log_dhcp"),
-					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_settings.this", "interfaces.#", "opnsense_dnsmasq_settings.this", "interfaces.#"),
-					resource.TestCheckResourceAttrPair("data.opnsense_dnsmasq_settings.this", "no_ident", "opnsense_dnsmasq_settings.this", "no_ident"),
+					resource.TestCheckResourceAttr(r, "id", "dnsmasq_settings"),
+					resource.TestCheckResourceAttr(r, "enabled", "true"),
+					resource.TestCheckResourceAttr(r, "dns.port", "0"),
+					resource.TestCheckResourceAttr(r, "dns.cache_size", "500"),
+					resource.TestCheckResourceAttr(r, "dns.no_ident", "true"),
+					resource.TestCheckResourceAttr(r, "dhcp.log_dhcp", "true"),
+					resource.TestCheckResourceAttr(r, "dhcp.host_ping", "true"),
+					resource.TestCheckResourceAttr(r, "dns_query_forwarding.add_mac", ""),
+					resource.TestCheckResourceAttr(r, "legacy.prefer_dhcp", "false"),
+					resource.TestCheckResourceAttrPair(ds, "id", r, "id"),
+					resource.TestCheckResourceAttrPair(ds, "enabled", r, "enabled"),
+					resource.TestCheckResourceAttrPair(ds, "interfaces.#", r, "interfaces.#"),
+					resource.TestCheckResourceAttrPair(ds, "dns.port", r, "dns.port"),
+					resource.TestCheckResourceAttrPair(ds, "dns.cache_size", r, "dns.cache_size"),
+					resource.TestCheckResourceAttrPair(ds, "dns.no_ident", r, "dns.no_ident"),
+					resource.TestCheckResourceAttrPair(ds, "dhcp.log_dhcp", r, "dhcp.log_dhcp"),
+					resource.TestCheckResourceAttrPair(ds, "dns_query_forwarding.add_mac", r, "dns_query_forwarding.add_mac"),
+					resource.TestCheckResourceAttrPair(ds, "legacy.prefer_dhcp", r, "legacy.prefer_dhcp"),
 				),
 			},
 			{
-				// Back to defaults; unset integers go back to "" on the firewall.
-				Config: fmt.Sprintf(dnsmasqSettingsBase, `strict_interface_binding = false`),
+				// Omitted groups and attributes go back to their defaults; unset integers go back to "".
+				Config: fmt.Sprintf(dnsmasqSettingsBase, `strict_interface_binding = false
+  dns = {
+    port = 0
+  }`),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "strict_interface_binding", "false"),
-					resource.TestCheckResourceAttr("opnsense_dnsmasq_settings.this", "dhcp_log_dhcp", "false"),
-					resource.TestCheckNoResourceAttr("opnsense_dnsmasq_settings.this", "cache_size"),
+					resource.TestCheckResourceAttr(r, "strict_interface_binding", "false"),
+					resource.TestCheckResourceAttr(r, "dhcp.log_dhcp", "false"),
+					resource.TestCheckNoResourceAttr(r, "dns.cache_size"),
+					resource.TestCheckResourceAttr(r, "dns.no_ident", "true"),
 				),
 			},
 		},

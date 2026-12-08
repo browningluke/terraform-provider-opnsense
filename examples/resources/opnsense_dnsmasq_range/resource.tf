@@ -11,6 +11,6 @@ resource "opnsense_dnsmasq_range" "iot" {
 resource "opnsense_dnsmasq_range" "mgmt" {
   interface     = "opt10"
   start_address = "192.168.99.0"
-  mode          = "static"
+  mode          = ["static"]
   description   = "Management reservation-only DHCP"
 }

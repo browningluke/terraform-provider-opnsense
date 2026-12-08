@@ -1,8 +1,6 @@
 package dnsmasq
 
 import (
-	"strings"
-
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/dnsmasq"
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
@@ -25,7 +23,7 @@ type rangeResourceModel struct {
 	EndAddress       types.String `tfsdk:"end_address"`
 	SubnetMask       types.String `tfsdk:"subnet_mask"`
 	Constructor      types.String `tfsdk:"constructor"`
-	Mode             types.String `tfsdk:"mode"`
+	Mode             types.Set    `tfsdk:"mode"`
 	PrefixLength     types.Int64  `tfsdk:"prefix_length"`
 	LeaseTime        types.Int64  `tfsdk:"lease_time"`
 	DomainType       types.String `tfsdk:"domain_type"`
@@ -97,7 +95,7 @@ func intToAPI(v types.Int64) string {
 func rangeResourceSchema() schema.Schema {
 	return schema.Schema{
 		MarkdownDescription: "A dnsmasq DHCP range (Services: Dnsmasq DNS & DHCP: DHCP ranges). " +
-			"For a reservation-only range, set `mode = \"static\"` and only `start_address` (the network address).",
+			"For a reservation-only range, set `mode = [\"static\"]` and only `start_address` (the network address).",
 		Attributes: map[string]schema.Attribute{
 			"interface":     optionalString("Interface to serve this range. Example `lan` or `opt1`; empty matches any interface."),
 			"tag":           optionalString("Optional tag to set for requests matching this range which can be used to selectively match DHCP options. UUID of an `opnsense_dnsmasq_tag`."),
@@ -105,13 +103,7 @@ func rangeResourceSchema() schema.Schema {
 			"end_address":   optionalString("End of the range. Leave empty for a static-only range."),
 			"subnet_mask":   optionalString("Leave empty to auto-calculate the subnet mask from the interface or the network class of the start address. If a DHCP relay forwards IPv4 DHCP Discovers to Dnsmasq, setting a subnet mask is required in most cases."),
 			"constructor":   optionalString("Interface to use to calculate a DHCPv6 or RA range. Start address can then be specified as a suffix (e.g. `::`, `::1` or `::400`)."),
-			"mode": schema.StringAttribute{
-				MarkdownDescription: "Mode flags to set for this range, `static` means no addresses will be automatically assigned. One of `static`, or empty for a dynamic range. Defaults to `\"\"`.",
-				Optional:            true,
-				Computed:            true,
-				Default:             stringdefault.StaticString(""),
-				Validators:          []validator.String{stringvalidator.OneOf("", "static")},
-			},
+			"mode":          optionalStringSet("Mode flags to set for this range. `static` means no addresses will be automatically assigned; leave empty for a dynamic range. Accepted values: `static`."),
 			"prefix_length": optionalInt("Prefix length offered to the client. Custom values in this field will be ignored if Router Advertisements are enabled, as SLAAC will only work with a prefix length of 64. Must be between `1` and `64`.", int64validator.Between(1, 64)),
 			"lease_time":    optionalInt("Defines how long the addresses (leases) given out by the server are valid (in seconds). Set `0` for infinite."),
 			"domain_type": schema.StringAttribute{
@@ -141,11 +133,6 @@ func rangeResourceSchema() schema.Schema {
 }
 
 func convertRangeSchemaToStruct(d *rangeResourceModel) (*dnsmasq.Range, error) {
-	// mode is multi-select in the model, but "static" is its only option.
-	mode := api.SelectedMapList{}
-	if d.Mode.ValueString() != "" {
-		mode = api.SelectedMapList{d.Mode.ValueString()}
-	}
 	return &dnsmasq.Range{
 		Interface:        api.SelectedMap(d.Interface.ValueString()),
 		Tag:              api.SelectedMap(d.Tag.ValueString()),
@@ -153,7 +140,7 @@ func convertRangeSchemaToStruct(d *rangeResourceModel) (*dnsmasq.Range, error) {
 		EndAddress:       d.EndAddress.ValueString(),
 		SubnetMask:       d.SubnetMask.ValueString(),
 		Constructor:      api.SelectedMap(d.Constructor.ValueString()),
-		Mode:             mode,
+		Mode:             tools.SetToStringSlice(d.Mode),
 		PrefixLength:     intToAPI(d.PrefixLength),
 		LeaseTime:        intToAPI(d.LeaseTime),
 		DomainType:       api.SelectedMap(d.DomainType.ValueString()),
@@ -176,7 +163,7 @@ func convertRangeStructToSchema(d *dnsmasq.Range) (*rangeResourceModel, error) {
 		EndAddress:       types.StringValue(d.EndAddress),
 		SubnetMask:       types.StringValue(d.SubnetMask),
 		Constructor:      types.StringValue(d.Constructor.String()),
-		Mode:             types.StringValue(strings.Join(d.Mode, ",")),
+		Mode:             tools.StringSliceToSet(d.Mode),
 		PrefixLength:     tools.StringToInt64Null(d.PrefixLength),
 		LeaseTime:        tools.StringToInt64Null(d.LeaseTime),
 		DomainType:       types.StringValue(d.DomainType.String()),

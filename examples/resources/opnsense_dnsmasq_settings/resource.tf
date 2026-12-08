@@ -8,5 +8,13 @@ import {
 resource "opnsense_dnsmasq_settings" "this" {
   enabled    = true
   interfaces = ["lan", "opt1", "opt10"]
-  port       = 0
+
+  dns = {
+    port = 0
+  }
+
+  dhcp = {
+    authoritative = true
+    log_quiet     = true
+  }
 }
