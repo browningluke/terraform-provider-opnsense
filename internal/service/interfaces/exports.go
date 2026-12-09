@@ -13,6 +13,11 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newVipResource,
 		newVlanResource,
 		newBridgeResource,
+		newLoopbackResource,
+		newGifResource,
+		newGreResource,
+		newVxlanResource,
+		newNeighborResource,
 	}
 }
 
@@ -22,6 +27,11 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		newVipDataSource,
 		newVlanDataSource,
 		newBridgeDataSource,
+		newLoopbackDataSource,
+		newGifDataSource,
+		newGreDataSource,
+		newVxlanDataSource,
+		newNeighborDataSource,
 		newOverviewInterfaceDataSource,
 		newOverviewAllDataSource,
 	}
