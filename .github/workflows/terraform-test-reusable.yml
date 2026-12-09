@@ -80,8 +80,8 @@ jobs:
               "unbound": ["unbound"],
               "ipsec": ["ipsec"],
               "other": ["auth", "core", "cron", "dhcrelay", "diagnostics", "dnsmasq",
-                        "interfaces", "kea", "openvpn", "quagga", "routes", "routing",
-                        "syslog", "trust", "wireguard"],
+                        "interfaces", "kea", "monit", "openvpn", "quagga", "routes",
+                        "routing", "syslog", "trust", "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
           EXTRA_OTHER = ["./internal/provider/...", "./internal/tools/...",
