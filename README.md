@@ -122,8 +122,8 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Firewall/Alias`                 | ✅        | ✅           |
 | `Firewall/Category`              | 🚧       | 🚧          |
 | `Firewall/Filter`                | ✅        | ✅           |
-| `Firewall/Group`                 | ❌        | ❌           |
-| `Firewall/NPTv6`                 | ❌        | ❌           |
+| `Firewall/Group`                 | ✅        | ✅           |
+| `Firewall/NPTv6`                 | ✅        | ✅           |
 | `Firewall/Source NAT`            | ✅        | ✅           |
 | `Firewall/One-to-One NAT`        | ✅        | ✅           |
 | `Interfaces/Bridge`              | ❌        | ❌           |
