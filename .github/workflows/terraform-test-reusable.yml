@@ -81,7 +81,7 @@ jobs:
               "ipsec": ["ipsec"],
               "other": ["auth", "core", "cron", "dhcrelay", "diagnostics", "dnsmasq",
                         "interfaces", "kea", "openvpn", "quagga", "routes", "routing",
-                        "trust", "wireguard"],
+                        "syslog", "trust", "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
           EXTRA_OTHER = ["./internal/provider/...", "./internal/tools/...",
