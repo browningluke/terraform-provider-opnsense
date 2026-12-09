@@ -23,6 +23,7 @@ type hostResourceModel struct {
 	CnameRecords    types.Set    `tfsdk:"cname_records"`
 	ClientID        types.String `tfsdk:"client_id"`
 	HarwareAdresses types.Set    `tfsdk:"hardware_addresses"`
+	LeaseTime       types.Int64  `tfsdk:"lease_time"`
 	Tag             types.String `tfsdk:"tag"`
 	IsIgnored       types.Bool   `tfsdk:"is_ignored"`
 	Description     types.String `tfsdk:"description"`
@@ -83,6 +84,7 @@ func hostResourceSchema() schema.Schema {
 				Computed:            true,
 				Default:             setdefault.StaticValue(tools.EmptySetValue(types.StringType)),
 			},
+			"lease_time": optionalInt("Defines how long the addresses (leases) given out by the server are valid (in seconds). Set `0` for infinite."),
 			"tag": schema.StringAttribute{
 				MarkdownDescription: "UUID of the dnsmasq tag to associate with this host. Defaults to `\"\"`.",
 				Optional:            true,
@@ -158,6 +160,10 @@ func hostDataSourceSchema() dschema.Schema {
 				ElementType:         types.StringType,
 				Computed:            true,
 			},
+			"lease_time": dschema.Int64Attribute{
+				MarkdownDescription: "Defines how long the addresses (leases) given out by the server are valid (in seconds). Set `0` for infinite.",
+				Computed:            true,
+			},
 			"tag": dschema.StringAttribute{
 				MarkdownDescription: "UUID of the dnsmasq tag associated with this host.",
 				Computed:            true,
@@ -193,6 +199,7 @@ func convertHostSchemaToStruct(d *hostResourceModel) (*dnsmasq.Host, error) {
 		CnameRecords:      tools.SetToStringSlice(d.CnameRecords),
 		ClientId:          d.ClientID.ValueString(),
 		HardwareAddresses: tools.SetToStringSlice(d.HarwareAdresses),
+		LeaseTime:         intToAPI(d.LeaseTime),
 		Tag:               api.SelectedMap(d.Tag.ValueString()),
 		IsIgnored:         tools.BoolToString(d.IsIgnored.ValueBool()),
 		Description:       d.Description.ValueString(),
@@ -210,6 +217,7 @@ func convertHostStructToSchema(d *dnsmasq.Host) (*hostResourceModel, error) {
 		CnameRecords:    tools.StringSliceToSet(d.CnameRecords),
 		ClientID:        types.StringValue(d.ClientId),
 		HarwareAdresses: tools.StringSliceToSet(d.HardwareAddresses),
+		LeaseTime:       tools.StringToInt64Null(d.LeaseTime),
 		Tag:             types.StringValue(d.Tag.String()),
 		IsIgnored:       types.BoolValue(tools.StringToBool(d.IsIgnored)),
 		Description:     types.StringValue(d.Description),
