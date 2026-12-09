@@ -7,6 +7,18 @@ on:
         description: 'Go packages to test (e.g. ./... or ./internal/service/firewall/...)'
         type: string
         default: './...'
+      opnsense-version:
+        description: 'OPNsense release to test against (see build-opnsense-image-reusable.yml)'
+        type: string
+        default: '26.1'
+      opnsense-sha1:
+        description: 'SHA1 of the bsd.ac image for that release'
+        type: string
+        default: '2266a644b1669be1a8d916a0a79fc91ba4be4733'
+      opnsense-target-patch:
+        description: 'Patch level the image must land on (see build-opnsense-image-reusable.yml)'
+        type: string
+        default: '26.1.11'
 
 permissions:
   contents: read
@@ -38,6 +50,10 @@ jobs:
 
   opnsense-image:
     uses: ./.github/workflows/build-opnsense-image-reusable.yml
+    with:
+      opnsense-version: ${{ inputs.opnsense-version }}
+      opnsense-sha1: ${{ inputs.opnsense-sha1 }}
+      opnsense-target-patch: ${{ inputs.opnsense-target-patch }}
 
   plan:
     runs-on: ubuntu-latest
@@ -152,7 +168,7 @@ jobs:
           qemu-system-x86_64 -m 6144 -smp 2 -hda opnsense-images/opnsense.qcow2 \
           -netdev user,id=user.0,hostfwd=tcp::${{ env.OPNSENSE_SSH_PORT }}-:22,hostfwd=tcp::${{ env.OPNSENSE_WEB_PORT }}-:443 \
           -device virtio-net,netdev=user.0 \
-          -chardev socket,path=/tmp/qemu-isa-serial.sock,server=on,wait=off,id=qga0 \
+          -chardev file,path=/tmp/opnsense-console.log,id=qga0 \
           -device isa-serial,chardev=qga0 \
           -device virtio-serial \
           -chardev socket,path=/tmp/qemu-virtconsole.sock,server=on,wait=off,id=qvt0 \
@@ -203,6 +219,9 @@ jobs:
       - name: Run terraform tests
         run: |
           env TF_ACC=1 go test -v -p 1 -timeout 120m ${{ matrix.packages }}
+      - name: Show OPNsense console
+        if: failure()
+        run: tail -n 100 /tmp/opnsense-console.log || true
       - name: Stop opnsense VM
         if: always()
         run: |
