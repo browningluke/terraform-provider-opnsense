@@ -3,6 +3,7 @@ package wireguard
 import (
 	"context"
 
+	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/wireguard"
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -29,9 +30,12 @@ type serverResourceModel struct {
 	Peers         types.Set    `tfsdk:"peers"`
 	DisableRoutes types.Bool   `tfsdk:"disable_routes"`
 	Gateway       types.String `tfsdk:"gateway"`
+	CarpDependOn  types.String `tfsdk:"carp_depend_on"`
+	Debug         types.Bool   `tfsdk:"debug"`
 
 	Id       types.String `tfsdk:"id"`
 	Instance types.String `tfsdk:"instance"`
+	Device   types.String `tfsdk:"device"`
 }
 
 func serverResourceSchema() schema.Schema {
@@ -102,6 +106,25 @@ func serverResourceSchema() schema.Schema {
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString(""),
+			},
+			"carp_depend_on": schema.StringAttribute{
+				MarkdownDescription: "The CARP VHID to depend on. When this virtual address is not in master state, then the instance will be shutdown. Set to the CARP virtual IP `id` (UUID). Defaults to `\"\"`.",
+				Optional:            true,
+				Computed:            true,
+				Default:             stringdefault.StaticString(""),
+			},
+			"debug": schema.BoolAttribute{
+				MarkdownDescription: "Enable the debug flag on this instance for enhanced error logging. Defaults to `false`.",
+				Optional:            true,
+				Computed:            true,
+				Default:             booldefault.StaticBool(false),
+			},
+			"device": schema.StringAttribute{
+				Computed:            true,
+				MarkdownDescription: "Device name of the tunnel (`wgX`), derived from `instance`. Use as `device` in `opnsense_interfaces_assignment` to assign the instance as an interface.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"instance": schema.StringAttribute{
 				Computed:            true,
@@ -183,6 +206,18 @@ func serverDataSourceSchema() dschema.Schema {
 				MarkdownDescription: "The instance number to give the wg interface a unique name (wgX).",
 				Computed:            true,
 			},
+			"carp_depend_on": dschema.StringAttribute{
+				MarkdownDescription: "The CARP VHID to depend on. When this virtual address is not in master state, then the instance will be shutdown. The CARP virtual IP `id` (UUID).",
+				Computed:            true,
+			},
+			"debug": dschema.BoolAttribute{
+				MarkdownDescription: "Enable the debug flag on this instance for enhanced error logging.",
+				Computed:            true,
+			},
+			"device": dschema.StringAttribute{
+				MarkdownDescription: "Device name of the tunnel (`wgX`), derived from `instance`.",
+				Computed:            true,
+			},
 		},
 	}
 }
@@ -212,6 +247,8 @@ func convertServerSchemaToStruct(d *serverResourceModel) (*wireguard.Server, err
 		Peers:         peersList,
 		DisableRoutes: tools.BoolToString(d.DisableRoutes.ValueBool()),
 		Gateway:       d.Gateway.ValueString(),
+		CarpDependOn:  api.SelectedMap(d.CarpDependOn.ValueString()),
+		Debug:         tools.BoolToString(d.Debug.ValueBool()),
 		Instance:      "", // Instance must be set, but always to an empty string (plugin requirement)
 	}, nil
 }
@@ -229,7 +266,13 @@ func convertServerStructToSchema(d *wireguard.Server) (*serverResourceModel, err
 		Peers:         types.SetNull(types.StringType),
 		DisableRoutes: types.BoolValue(tools.StringToBool(d.DisableRoutes)),
 		Gateway:       types.StringValue(d.Gateway),
+		CarpDependOn:  types.StringValue(d.CarpDependOn.String()),
+		Debug:         types.BoolValue(tools.StringToBool(d.Debug)),
 		Instance:      types.StringValue(d.Instance),
+		Device:        types.StringNull(),
+	}
+	if d.Instance != "" {
+		model.Device = types.StringValue("wg" + d.Instance)
 	}
 
 	// Parse 'DNS'
