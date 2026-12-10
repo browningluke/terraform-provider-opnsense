@@ -15,9 +15,24 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newConnectionResource,
 		newPskResource,
 		newVtiResource,
+		newPoolResource,
+		newKeyPairResource,
+		newManualSpdResource,
+		newSettingsResource,
 	}
 }
 
 func DataSources(ctx context.Context) []func() datasource.DataSource {
-	return []func() datasource.DataSource{}
+	return []func() datasource.DataSource{
+		newConnectionDataSource,
+		newAuthLocalDataSource,
+		newAuthRemoteDataSource,
+		newChildDataSource,
+		newPskDataSource,
+		newVtiDataSource,
+		newPoolDataSource,
+		newKeyPairDataSource,
+		newManualSpdDataSource,
+		newSettingsDataSource,
+	}
 }
