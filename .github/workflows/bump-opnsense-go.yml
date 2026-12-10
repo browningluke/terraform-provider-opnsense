@@ -55,4 +55,6 @@ jobs:
             --base main \
             --head "bump/opnsense-go-${VERSION}")
 
-          gh pr merge "$PR_URL" --auto --squash
+          # No auto-merge: it is disabled on this repo and main needs a code-owner review,
+          # so a maintainer merges the PR once its checks pass.
+          echo "Opened $PR_URL"
