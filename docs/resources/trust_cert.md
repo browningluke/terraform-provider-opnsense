@@ -62,7 +62,7 @@ resource "opnsense_trust_cert" "web" {
 - `digest` (String) Digest algorithm: `sha224`, `sha256` (default), `sha384`, `sha512`. Defaults to `sha256`.
 - `email` (String)
 - `key_type` (String) Key type and size: `512`, `1024`, `2048` (default), `3072`, `4096`, `8192`, `prime256v1`, `secp384r1`, `secp521r1`. Defaults to `2048`.
-- `lifetime` (String) Certificate validity period in days. Defaults to `397` (maximum accepted by modern browsers for server certificates).
+- `lifetime` (String) Certificate validity period in days. Defaults to `397` (maximum accepted by modern browsers for server certificates). Note: OPNsense does not return the configured lifetime on subsequent reads; the value stored in Terraform state is preserved.
 - `ocsp_uri` (String) OCSP responder URI.
 - `organization` (String)
 - `organizational_unit` (String)

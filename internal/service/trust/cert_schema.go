@@ -132,7 +132,7 @@ func certResourceSchema() schema.Schema {
 				Default:             stringdefault.StaticString("usr_cert"),
 			},
 			"lifetime": schema.StringAttribute{
-				MarkdownDescription: "Certificate validity period in days. Defaults to `397` (maximum accepted by modern browsers for server certificates).",
+				MarkdownDescription: "Certificate validity period in days. Defaults to `397` (maximum accepted by modern browsers for server certificates). Note: OPNsense does not return the configured lifetime on subsequent reads; the value stored in Terraform state is preserved.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("397"),

@@ -2,7 +2,10 @@ package trust_test
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -26,13 +29,16 @@ func TestAccTrustCertResource(t *testing.T) {
 					resource.TestCheckResourceAttrSet("opnsense_trust_cert.test", "crt"),
 					resource.TestCheckResourceAttrSet("opnsense_trust_cert.test", "crt_payload"),
 					resource.TestCheckResourceAttrSet("opnsense_trust_cert.test", "valid_to"),
+					// A non-default lifetime must survive the read after create (#228) and reach the certificate.
+					resource.TestCheckResourceAttr("opnsense_trust_cert.test", "lifetime", "47"),
+					testAccCheckCertValidityDays("opnsense_trust_cert.test", 47),
 				),
 			},
 			{
 				ResourceName:            "opnsense_trust_cert.test",
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"action", "prv", "prv_payload"},
+				ImportStateVerifyIgnore: []string{"action", "lifetime", "prv", "prv_payload"},
 			},
 			{
 				Config: testAccTrustCertResourceConfig("Test Cert Updated", "server.example.com", "server.example.com"),
@@ -113,10 +119,29 @@ resource "opnsense_trust_cert" "test" {
   key_type      = "2048"
   digest        = "sha256"
   cert_type     = "server_cert"
-  lifetime      = "397"
+  lifetime      = "47"
   country       = "US"
   common_name   = %[2]q
   altnames_dns  = %[3]q
 }
 `, description, commonName, altnamesDns)
+}
+
+// testAccCheckCertValidityDays checks that valid_to - valid_from (Unix seconds) is the lifetime in days.
+func testAccCheckCertValidityDays(name string, days int64) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[name]
+		if !ok {
+			return fmt.Errorf("%s not found", name)
+		}
+		from, err1 := strconv.ParseInt(rs.Primary.Attributes["valid_from"], 10, 64)
+		to, err2 := strconv.ParseInt(rs.Primary.Attributes["valid_to"], 10, 64)
+		if err1 != nil || err2 != nil {
+			return fmt.Errorf("valid_from %q / valid_to %q are not Unix timestamps", rs.Primary.Attributes["valid_from"], rs.Primary.Attributes["valid_to"])
+		}
+		if got := (to - from) / 86400; got != days {
+			return fmt.Errorf("certificate is valid for %d days, want %d", got, days)
+		}
+		return nil
+	}
 }
