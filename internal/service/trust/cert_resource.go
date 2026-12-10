@@ -213,6 +213,10 @@ func preserveCertStateFields(model *certResourceModel, state *certResourceModel)
 	if !state.Action.IsNull() && !state.Action.IsUnknown() {
 		model.Action = state.Action
 	}
+	// OPNsense always reads lifetime back as the form default (397), whatever the certificate was issued with (#228).
+	if !state.Lifetime.IsNull() && !state.Lifetime.IsUnknown() {
+		model.Lifetime = state.Lifetime
+	}
 	// Preserve key material and validity timestamps from prior state once set.
 	// OPNsense may return slightly different timestamps between reads.
 	if !state.Crt.IsNull() && !state.Crt.IsUnknown() && state.Crt.ValueString() != "" {
