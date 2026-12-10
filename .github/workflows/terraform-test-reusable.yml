@@ -79,10 +79,10 @@ jobs:
               "firewall": ["firewall"],
               "unbound": ["unbound"],
               "ipsec": ["ipsec"],
-              "other": ["auth", "core", "cron", "dhcrelay", "diagnostics", "dnsmasq",
-                        "dyndns", "interfaces", "kea", "monit", "openvpn", "quagga",
-                        "routes", "routing", "syslog", "trafficshaper", "trust",
-                        "wireguard"],
+              "other": ["auth", "captiveportal", "core", "cron", "dhcrelay",
+                        "diagnostics", "dnsmasq", "dyndns", "interfaces", "kea",
+                        "monit", "openvpn", "quagga", "routes", "routing", "syslog",
+                        "trafficshaper", "trust", "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
           EXTRA_OTHER = ["./internal/provider/...", "./internal/tools/...",
