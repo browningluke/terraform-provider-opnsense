@@ -7,6 +7,7 @@ import (
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/auth"
+	"github.com/browningluke/terraform-provider-opnsense/internal/service/captiveportal"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/core"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/cron"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/dhcrelay"
@@ -306,6 +307,7 @@ func (p *opnsenseProvider) Resources(ctx context.Context) []func() resource.Reso
 		firewall.Resources(ctx),
 		interfaces.Resources(ctx),
 		auth.Resources(ctx),
+		captiveportal.Resources(ctx),
 		ipsec.Resources(ctx),
 		cron.Resources(ctx),
 		kea.Resources(ctx),
@@ -338,6 +340,7 @@ func (p *opnsenseProvider) DataSources(ctx context.Context) []func() datasource.
 		firewall.DataSources(ctx),
 		interfaces.DataSources(ctx),
 		auth.DataSources(ctx),
+		captiveportal.DataSources(ctx),
 		ipsec.DataSources(ctx),
 		cron.DataSources(ctx),
 		kea.DataSources(ctx),
