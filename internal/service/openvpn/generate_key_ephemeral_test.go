@@ -19,7 +19,7 @@ var echoFactories = map[string]func() (tfprotov6.ProviderServer, error){
 }
 
 func TestAccOpenvpnGenerateKeyEphemeral_default(t *testing.T) {
-	resource.UnitTest(t, resource.TestCase{
+	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccPreCheck(t) },
 		TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_10_0)},
 		ProtoV6ProviderFactories: mergeFactories(acctest.ProtoV6ProviderFactories, echoFactories),
@@ -46,7 +46,7 @@ resource "echo" "test" {}
 }
 
 func TestAccOpenvpnGenerateKeyEphemeral_tlsAuth(t *testing.T) {
-	resource.UnitTest(t, resource.TestCase{
+	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccPreCheck(t) },
 		TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_10_0)},
 		ProtoV6ProviderFactories: mergeFactories(acctest.ProtoV6ProviderFactories, echoFactories),
@@ -73,7 +73,7 @@ resource "echo" "test" {}
 }
 
 func TestAccOpenvpnGenerateKeyEphemeral_invalidKeyType(t *testing.T) {
-	resource.UnitTest(t, resource.TestCase{
+	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.AccPreCheck(t) },
 		TerraformVersionChecks:   []tfversion.TerraformVersionCheck{tfversion.SkipBelow(tfversion.Version1_10_0)},
 		ProtoV6ProviderFactories: mergeFactories(acctest.ProtoV6ProviderFactories, echoFactories),
