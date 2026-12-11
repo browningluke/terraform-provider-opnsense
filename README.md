@@ -96,37 +96,40 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 
 | Module/Controller/Resource       | Resource | Data Source |
 |----------------------------------|----------|-------------|
-| `Auth/Group`                     | ❌        | ❌           |
-| `Auth/Priv`                      | ❌        | ❌           |
-| `Auth/User`                      | ❌        | ❌           |
+| `Auth/Group`                     | ✅        | ✅           |
+| `Auth/Priv`                      | ✅        | ✅           |
+| `Auth/User`                      | ✅        | ✅           |
 | `Captiveportal/Settings`         | ➖        | ➖           |
 | `Captiveportal/Service/Template` | ✅        | ✅           |
 | `Captiveportal/Settings/Zone`    | ✅        | ✅           |
-| `Core/Hasync`                    | ❌        | ❌           |
+| `Core/Hasync`                    | ✅        | ✅           |
 | `Core/Snapshots`                 | ❌        | ❌           |
-| `Core/Tunables`                  | ❌        | ❌           |
-| `Cron/Job`                       | ❌        | ❌           |
-| `Dhcrelay/Settings`              | ❌        | ❌           |
-| `Dhcrelay/Settings/Dest`         | ❌        | ❌           |
-| `Dhcrelay/Settings/Relay`        | ❌        | ❌           |
+| `Core/Tunables`                  | ✅        | ✅           |
+| `Cron/Job`                       | ✅        | 🚧           |
+| `Dhcrelay/Settings`              | ➖        | ➖           |
+| `Dhcrelay/Settings/Dest`         | ✅        | ✅           |
+| `Dhcrelay/Settings/Relay`        | ✅        | ✅           |
 | `Diagnostics/Interface`          | ❌        | 🚧          |
+| `Diagnostics/Netflow`            | ✅        |             |
 | `Diagnostics/Lvtemplate`         | ❌        | ❌           |
 | `Diagnostics/Lvtemplate/Item`    | ❌        | ❌           |
-| `Dnsmasq/Settings`               | ❌        | ❌           |
-| `Dnsmasq/Settings/Boot`          | ❌        | ❌           |
-| `Dnsmasq/Settings/Domain`        | ❌        | ❌           |
+| `Dnsmasq/Settings`               | ✅        | ✅           |
+| `Dnsmasq/Settings/Boot`          | ✅        | ✅           |
+| `Dnsmasq/Settings/Domain`        | ✅        | ✅           |
 | `Dnsmasq/Settings/Host`          | ✅        | ✅           |
-| `Dnsmasq/Settings/Option`        | ❌        | ❌           |
-| `Dnsmasq/Settings/Range`         | ❌        | ❌           |
-| `Dnsmasq/Settings/Tag`           | ❌        | ❌           |
+| `Dnsmasq/Settings/Option`        | ✅        | ✅           |
+| `Dnsmasq/Settings/Range`         | ✅        | ✅           |
+| `Dnsmasq/Settings/Tag`           | ✅        | ✅           |
 | `Firewall/Alias`                 | ✅        | ✅           |
 | `Firewall/Category`              | 🚧       | 🚧          |
 | `Firewall/Filter`                | ✅        | ✅           |
 | `Firewall/Group`                 | ✅        | ✅           |
 | `Firewall/NPTv6`                 | ✅        | ✅           |
 | `Firewall/Source NAT`            | ✅        | ✅           |
+| `Firewall/Destination NAT`       | ✅        | 🚧           |
 | `Firewall/One-to-One NAT`        | ✅        | ✅           |
-| `Interfaces/Bridge`              | ❌        | ❌           |
+| `Interfaces/Assignment`          | ✅        | ✅           |
+| `Interfaces/Bridge`              | ✅        | ✅           |
 | `Interfaces/Gif`                 | ✅        | ✅           |
 | `Interfaces/Gre`                 | ✅        | ✅           |
 | `Interfaces/Lagg`                | ❌        | ❌           |
@@ -146,7 +149,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Ipsec/Pools`                    | ✅        | ✅           |
 | `Ipsec/Psk`                      | ✅        | ✅           |
 | `Ipsec/Vti`                      | ✅        | ✅           |
-| `Kea/CtrlAgent`                  | ❌        | ❌           |
+| `Kea/CtrlAgent`                  | ✅        | ✅           |
 | `Kea/Dhcpv4/Peer`                | ✅        | ✅           |
 | `Kea/Dhcpv4/Reservation`         | ✅        | ✅           |
 | `Kea/Dhcpv4/Subnet`              | ✅        | ✅           |
@@ -154,35 +157,37 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Kea/Dhcpv6/Peer`                | ✅        | ✅           |
 | `Kea/Dhcpv6/Reservation`         | ✅        | ✅           |
 | `Kea/Dhcpv6/Subnet`              | ✅        | ✅           |
-| `Monit/Settings`                 | ❌        | ❌           |
-| `Monit/Settings/Alert`           | ❌        | ❌           |
-| `Monit/Settings/Service`         | ❌        | ❌           |
-| `Monit/Settings/Test`            | ❌        | ❌           |
+| `Monit/Settings`                 | ✅        | ✅           |
+| `Monit/Settings/Alert`           | ✅        | ✅           |
+| `Monit/Settings/Service`         | ✅        | ✅           |
+| `Monit/Settings/Test`            | ✅        | ✅           |
 | `Openvpn/Client Overwrites`      | ✅        | ✅           |
 | `Openvpn/Instances`              | ✅        | ✅           |
 | `Openvpn/Instances/Static Key`   | ✅        | ✅           |
 | `Openvpn/Instances/Generate Key` | ✅ (ephemeral) |        |
 | `Routes/Route`                   | ✅        | ✅           |
-| `Routing/Gateway`                | ❌        | ❌           |
-| `Syslog/Settings`                | ❌        | ❌           |
-| `Syslog/Settings/Destination`    | ❌        | ❌           |
+| `Routing/Gateway`                | ✅        | ✅           |
+| `Routing/Gateway Group`          | ✅        | ✅           |
+| `Syslog/Settings`                | ✅        | ✅           |
+| `Syslog/Settings/Destination`    | ✅        | ✅           |
 | `Trafficshaper/Pipe`             | ✅        | ✅           |
 | `Trafficshaper/Queue`            | ✅        | ✅           |
 | `Trafficshaper/Rule`             | ✅        | ✅           |
-| `Trust/Settings`                 | ❌        | ❌           |
-| `Trust/CA`                       | ❌        | ❌           |
-| `Trust/Cert`                     | ❌        | ❌           |
+| `Trust/Settings`                 | ✅        | 🚧           |
+| `Trust/CA`                       | ✅        | ✅           |
+| `Trust/Cert`                     | ✅        | ✅           |
 | `Unbound/Settings`               | ✅        | ✅           |
 | `Unbound/Settings/Domain Override` | ✅      | ✅           |
 | `Unbound/Settings/Forward`       | ✅        | ✅           |
 | `Unbound/Settings/Host Alias`    | ✅        | ✅           |
 | `Unbound/Settings/Host Override` | ✅        | ✅           |
-| `Unbound/Settings/ACL`           | ❌        | ❌           |
-| `Wireguard/Settings`             | ❌        | ❌           |
-| `Wireguard/Client`               | 🚧       | 🚧          |
-| `Wireguard/Server`               | 🚧       | 🚧          |
-| `Wireguard/Generate Key Pair`    | ❌        | ❌           |
-| `Wireguard/Generate PSK`         | ❌        | ❌           |
+| `Unbound/Settings/ACL`           | ✅        | 🚧           |
+| `Unbound/Settings/Dnsbl`         | ✅        | ✅           |
+| `Wireguard/Settings`             | ✅        | 🚧           |
+| `Wireguard/Client`               | ✅        | ✅           |
+| `Wireguard/Server`               | ✅        | ✅           |
+| `Wireguard/Generate Key Pair`    | ✅        |             |
+| `Wireguard/Generate PSK`         | ✅        |             |
 
 ### Plugin API
 
@@ -195,6 +200,7 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 | `Acmeclient/Validation`        | ❌        | ❌           |
 | `Acmeclient/Certificates`      | ❌        | ❌           |
 | `Acmeclient/Action`            | ❌        | ❌           |
+| `Dyndns/Accounts`              | ✅        | ✅           |
 | `Haproxy/Maintenance`          | ❌        | ❌           |
 | `Haproxy/Settings`             | ❌        | ❌           |
 | `Haproxy/Settings/Acl`         | ❌        | ❌           |
