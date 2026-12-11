@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -21,6 +22,7 @@ type vipResourceModel struct {
 	Interface   types.String `tfsdk:"interface"`
 	Network     types.String `tfsdk:"network"`
 	Gateway     types.String `tfsdk:"gateway"`
+	NoBind      types.Bool   `tfsdk:"no_bind"`
 	Description types.String `tfsdk:"description"`
 	Id          types.String `tfsdk:"id"`
 }
@@ -58,6 +60,12 @@ func vipResourceSchema() schema.Schema {
 				Validators: []validator.String{
 					validators.IpOrCIDR(),
 				},
+			},
+			"no_bind": schema.BoolAttribute{
+				MarkdownDescription: "Deny service binding. When enabled, services on the firewall that listen on all addresses of an interface (such as the web GUI, Unbound or NTP) won't bind to this VIP. Defaults to `false`.",
+				Optional:            true,
+				Computed:            true,
+				Default:             booldefault.StaticBool(false),
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Optional description here for your reference (not parsed).",
@@ -99,6 +107,10 @@ func vipDataSourceSchema() dschema.Schema {
 				MarkdownDescription: "For some interface types a gateway is required to configure an IP Alias (ppp/pppoe/tun), leave this field empty for all other interface types.",
 				Computed:            true,
 			},
+			"no_bind": dschema.BoolAttribute{
+				MarkdownDescription: "Deny service binding. When enabled, services on the firewall that listen on all addresses of an interface (such as the web GUI, Unbound or NTP) won't bind to this VIP.",
+				Computed:            true,
+			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Optional description here for your reference (not parsed).",
 				Computed:            true,
@@ -114,6 +126,7 @@ func convertVipSchemaToStruct(d *vipResourceModel) (*interfaces.Vip, error) {
 		Interface:   api.SelectedMap(d.Interface.ValueString()),
 		Network:     d.Network.ValueString(),
 		Gateway:     d.Gateway.ValueString(),
+		NoBind:      tools.BoolToString(d.NoBind.ValueBool()),
 	}, nil
 }
 
@@ -123,6 +136,7 @@ func convertVipStructToSchema(d *interfaces.Vip) (*vipResourceModel, error) {
 		Interface:   types.StringValue(d.Interface.String()),
 		Network:     types.StringValue(d.Network),
 		Gateway:     tools.StringOrNull(d.Gateway),
+		NoBind:      types.BoolValue(tools.StringToBool(d.NoBind)),
 		Description: tools.StringOrNull(d.Description),
 	}, nil
 }
