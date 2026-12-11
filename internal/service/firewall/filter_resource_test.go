@@ -1,11 +1,17 @@
 package firewall_test
 
 import (
+	"crypto/tls"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func TestAccFirewallFilterResource(t *testing.T) {
@@ -569,4 +575,106 @@ resource "opnsense_firewall_filter" "test" {
   }
 }
 `, sourceNet, sourcePort, destNet, destPort, timeout, adaptiveStart, adaptiveEnd, maxStates, tag)
+}
+
+// tcp_flags_any (OPNsense 26.7+) must reach pf as `flags any`, and clearing it
+// must bring back the default `flags S/SA` (#194).
+func TestAccFirewallFilterResource_TCPFlagsAny(t *testing.T) {
+	const name = "opnsense_firewall_filter.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.MinVersionPreCheck(t, "26.7") },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirewallFilterResourceConfigTCPFlagsAny("true"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "filter.tcp_flags_any", "true"),
+					testAccCheckPfRuleFlags(name, "flags any"),
+				),
+			},
+			{
+				ResourceName:      name,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccFirewallFilterResourceConfigTCPFlagsAny("false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "filter.tcp_flags_any", "false"),
+					testAccCheckPfRuleFlags(name, "flags S/SA"),
+				),
+			},
+			{
+				// Unset keeps the firewall's value.
+				Config: testAccFirewallFilterResourceConfigTCPFlagsAny("null"),
+				Check:  resource.TestCheckResourceAttr(name, "filter.tcp_flags_any", "false"),
+			},
+		},
+	})
+}
+
+func testAccFirewallFilterResourceConfigTCPFlagsAny(flagsAny string) string {
+	return fmt.Sprintf(`
+resource "opnsense_firewall_filter" "test" {
+  description = "tfacc tcp_flags_any"
+  interface = {
+    interface = ["wan"]
+  }
+  filter = {
+    action        = "pass"
+    direction     = "in"
+    protocol      = "TCP"
+    tcp_flags_any = %s
+    source = {
+      net = "192.0.2.10"
+    }
+    destination = {
+      net  = "198.51.100.0/24"
+      port = "8443"
+    }
+  }
+}
+`, flagsAny)
+}
+
+// testAccCheckPfRuleFlags finds the loaded pf rule labelled with the resource's
+// UUID and checks that it contains want.
+func testAccCheckPfRuleFlags(name, want string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[name]
+		if !ok {
+			return fmt.Errorf("%s not found", name)
+		}
+		req, err := http.NewRequest(http.MethodGet, os.Getenv("OPNSENSE_URI")+"/api/diagnostics/firewall/pf_statistics/rules", nil)
+		if err != nil {
+			return err
+		}
+		req.SetBasicAuth(os.Getenv("OPNSENSE_API_KEY"), os.Getenv("OPNSENSE_API_SECRET"))
+		client := &http.Client{Transport: &http.Transport{
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: os.Getenv("OPNSENSE_ALLOW_INSECURE") == "true"},
+		}}
+		resp, err := client.Do(req)
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		var stats struct {
+			Rules struct {
+				Filter map[string]json.RawMessage `json:"filter rules"`
+			} `json:"rules"`
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&stats); err != nil {
+			return err
+		}
+		label := `label "` + rs.Primary.ID + `"`
+		for rule := range stats.Rules.Filter {
+			if strings.Contains(rule, label) {
+				if !strings.Contains(rule, " "+want+" ") {
+					return fmt.Errorf("pf rule %q does not contain %q", rule, want)
+				}
+				return nil
+			}
+		}
+		return fmt.Errorf("no loaded pf rule with %s", label)
+	}
 }

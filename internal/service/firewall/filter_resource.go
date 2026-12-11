@@ -8,8 +8,10 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/browningluke/terraform-provider-opnsense/internal/validators"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -130,6 +132,7 @@ func (r *filterResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	// Tag new resource with ID from OPNsense
 	data.Id = types.StringValue(id)
+	r.resolveTCPFlagsAny(ctx, data, &resp.Diagnostics)
 
 	// Write logs using the tflog package
 	tflog.Trace(ctx, "created a resource")
@@ -205,6 +208,7 @@ func (r *filterResource) Update(ctx context.Context, req resource.UpdateRequest,
 	}
 
 	// Save updated data into Terraform state
+	r.resolveTCPFlagsAny(ctx, data, &resp.Diagnostics)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -370,4 +374,18 @@ func upgradeFilterStateV0toV1(ctx context.Context, req resource.UpgradeStateRequ
 			"id": oldState.Id.ValueString(),
 		})
 	}
+}
+
+// resolveTCPFlagsAny fills an unset tcp_flags_any from the firewall after a write.
+// It isn't sent when unset, so the firewall keeps (or defaults) the value.
+func (r *filterResource) resolveTCPFlagsAny(ctx context.Context, data *filterResourceModel, diags *diag.Diagnostics) {
+	if data.Filter == nil || !data.Filter.TCPFlagsAny.IsUnknown() {
+		return
+	}
+	f, err := r.client.Firewall().GetFilter(ctx, data.Id.ValueString())
+	if err != nil {
+		diags.AddError("Client Error", fmt.Sprintf("Unable to read firewall filter after write, got error: %s", err))
+		return
+	}
+	data.Filter.TCPFlagsAny = types.BoolValue(tools.StringToBool(f.TCPFlagsAny))
 }
