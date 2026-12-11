@@ -48,6 +48,7 @@ Read-Only:
 - `schedule` (String) Rules can also be scheduled to be active at specific days or time ranges, you can create schedules in Firewall ‣ Advanced ‣ Schedules and select one in the rule. If the rule times out the states will be removed and the rule will be skipped. This means, if there is still a matching rule after the scheduled rule that allows the traffic, it will be used instead. Keep this in mind when using scheduled rules, and carefully build the ruleset around them, e.g., with additional block rules.
 - `source` (Attributes) (see [below for nested schema](#nestedatt--filter--source))
 - `tcp_flags` (Set of String) The TCP flags that must be set for this rule to match.
+- `tcp_flags_any` (Boolean) Whether the rule matches TCP packets with any combination of flags (pf `flags any`). Always `false` before OPNsense 26.7.
 - `tcp_flags_out_of` (Set of String) The TCP flags that must be cleared for this rule to match.
 
 <a id="nestedatt--filter--destination"></a>

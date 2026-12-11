@@ -16,6 +16,7 @@ import (
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -50,6 +51,7 @@ type filterFilterBlock struct {
 	Log           types.Bool        `tfsdk:"log"`
 	TCPFlags      types.Set         `tfsdk:"tcp_flags"`
 	TCPFlagsOutOf types.Set         `tfsdk:"tcp_flags_out_of"`
+	TCPFlagsAny   types.Bool        `tfsdk:"tcp_flags_any"`
 	Schedule      types.String      `tfsdk:"schedule"`
 }
 
@@ -514,6 +516,12 @@ func filterResourceSchema() schema.Schema {
 						Computed:            true,
 						ElementType:         types.StringType,
 						Default:             setdefault.StaticValue(types.SetValueMust(types.StringType, []attr.Value{})),
+					},
+					"tcp_flags_any": schema.BoolAttribute{
+						MarkdownDescription: "Match TCP packets with any combination of flags (pf `flags any`) instead of only connection openings (`flags S/SA`, the default). Stateless rules on asymmetric paths need it. TCP only, and cannot be combined with `tcp_flags` and `tcp_flags_out_of`. Requires OPNsense 26.7 or later; leave it unset on older versions. Unset keeps the firewall's value (`false` on a new rule).",
+						Optional:            true,
+						Computed:            true,
+						PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 					},
 					"schedule": schema.StringAttribute{
 						MarkdownDescription: "Rules can also be scheduled to be active at specific days or time ranges, you can create schedules in Firewall ‣ Advanced ‣ Schedules and select one in the rule. If the rule times out the states will be removed and the rule will be skipped. This means, if there is still a matching rule after the scheduled rule that allows the traffic, it will be used instead. Keep this in mind when using scheduled rules, and carefully build the ruleset around them, e.g., with additional block rules.",
@@ -1076,6 +1084,10 @@ func filterDataSourceSchema() dschema.Schema {
 						Computed:            true,
 						ElementType:         types.StringType,
 					},
+					"tcp_flags_any": dschema.BoolAttribute{
+						MarkdownDescription: "Whether the rule matches TCP packets with any combination of flags (pf `flags any`). Always `false` before OPNsense 26.7.",
+						Computed:            true,
+					},
 					"schedule": dschema.StringAttribute{
 						MarkdownDescription: "Rules can also be scheduled to be active at specific days or time ranges, you can create schedules in Firewall ‣ Advanced ‣ Schedules and select one in the rule. If the rule times out the states will be removed and the rule will be skipped. This means, if there is still a matching rule after the scheduled rule that allows the traffic, it will be used instead. Keep this in mind when using scheduled rules, and carefully build the ruleset around them, e.g., with additional block rules.",
 						Computed:            true,
@@ -1282,6 +1294,11 @@ func convertFilterSchemaToStruct(d *filterResourceModel) (*firewall.Filter, erro
 			result.TCPFlagsOutOf = api.SelectedMapList(tcpFlagsOutOfList)
 		}
 
+		// Sent only when set: the field exists since OPNsense 26.7, and empty keeps the stored value.
+		if !d.Filter.TCPFlagsAny.IsNull() && !d.Filter.TCPFlagsAny.IsUnknown() {
+			result.TCPFlagsAny = tools.BoolToString(d.Filter.TCPFlagsAny.ValueBool())
+		}
+
 		// Source
 		if d.Filter.Source != nil {
 			result.SourceNet = d.Filter.Source.Net.ValueString()
@@ -1405,6 +1422,7 @@ func convertFilterStructToSchema(d *firewall.Filter) (*filterResourceModel, erro
 	// TCP Flags Out Of
 	tcpFlagsOutOfSet := tools.StringSliceToSet(d.TCPFlagsOutOf)
 	model.Filter.TCPFlagsOutOf = tcpFlagsOutOfSet
+	model.Filter.TCPFlagsAny = types.BoolValue(tools.StringToBool(d.TCPFlagsAny))
 
 	// Parse 'StatefulFirewall' block
 	model.StatefulFirewall = &filterStatefulFirewallBlock{
