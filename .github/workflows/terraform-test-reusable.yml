@@ -163,7 +163,25 @@ jobs:
       - name: Install qemu
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-system-x86
+          sudo apt-get install -y qemu-system-x86 qemu-utils
+      # A cut-off artifact download once left the VM at iPXE "Nothing to boot". qemu-img check
+      # fails when the image is short by a cluster (64 KiB) or more; fetch it once more if so.
+      - name: Check OPNsense image
+        id: check-image
+        continue-on-error: true
+        run: qemu-img check -q opnsense-images/opnsense.qcow2
+      - name: Remove damaged OPNsense image
+        if: steps.check-image.outcome == 'failure'
+        run: rm -f opnsense-images/opnsense.qcow2
+      - name: Download OPNsense image again
+        if: steps.check-image.outcome == 'failure'
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: opnsense-image
+          path: opnsense-images
+      - name: Check OPNsense image again
+        if: steps.check-image.outcome == 'failure'
+        run: qemu-img check -q opnsense-images/opnsense.qcow2
       - name: Start opnsense VM
         id: start-vm
         run: |
