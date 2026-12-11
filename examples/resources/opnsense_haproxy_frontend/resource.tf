@@ -1,4 +1,4 @@
-# Plain HTTP frontend. Its rule list is set with opnsense_haproxy_frontend_actions.
+# Plain HTTP frontend. Its rule list is set with opnsense_haproxy_frontend_rules.
 # Binding port 80 on all addresses needs the web GUI's HTTP redirect disabled
 # (System > Settings > Administration), which otherwise holds port 80.
 resource "opnsense_haproxy_frontend" "http" {

@@ -16,15 +16,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-type actionResourceModel struct {
-	Enabled     types.Bool   `tfsdk:"enabled"`
-	Name        types.String `tfsdk:"name"`
-	Description types.String `tfsdk:"description"`
-	TestType    types.String `tfsdk:"test_type"`
-	LinkedAcls  types.Set    `tfsdk:"linked_acls"`
-	Operator    types.String `tfsdk:"operator"`
-	Type        types.String `tfsdk:"type"`
-	UseBackend  types.String `tfsdk:"use_backend"`
+type ruleResourceModel struct {
+	Enabled      types.Bool   `tfsdk:"enabled"`
+	Name         types.String `tfsdk:"name"`
+	Description  types.String `tfsdk:"description"`
+	TestType     types.String `tfsdk:"test_type"`
+	ConditionIds types.Set    `tfsdk:"condition_ids"`
+	Operator     types.String `tfsdk:"operator"`
+	Type         types.String `tfsdk:"type"`
+	UseBackend   types.String `tfsdk:"use_backend"`
 
 	HttpRequestAction types.String `tfsdk:"http_request_action"`
 	HttpRequestOption types.String `tfsdk:"http_request_option"`
@@ -32,9 +32,9 @@ type actionResourceModel struct {
 	Id types.String `tfsdk:"id"`
 }
 
-func actionResourceSchema() schema.Schema {
+func ruleResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "A HAProxy rule (action): what HAProxy does when its conditions match. A rule takes effect once it is linked to a frontend with `opnsense_haproxy_frontend_actions`. Supported types are `use_backend` and `http-request` with the `redirect` keyword. HAProxy runs all `http-request` rules of a frontend before any `use_backend` rule, whatever their order in the list. Requires the `os-haproxy` plugin.",
+		MarkdownDescription: "A HAProxy rule (action): what HAProxy does when its conditions match. A rule takes effect once it is linked to a frontend with `opnsense_haproxy_frontend_rules`. Supported types are `use_backend` and `http-request` with the `redirect` keyword. HAProxy runs all `http-request` rules of a frontend before any `use_backend` rule, whatever their order in the list. Requires the `os-haproxy` plugin.",
 		Version:             1,
 
 		Attributes: map[string]schema.Attribute{
@@ -61,8 +61,8 @@ func actionResourceSchema() schema.Schema {
 				Default:             stringdefault.StaticString("if"),
 				Validators:          []validator.String{stringvalidator.OneOf("if", "unless")},
 			},
-			"linked_acls": schema.SetAttribute{
-				MarkdownDescription: "UUIDs of the conditions (`opnsense_haproxy_acl`) this rule tests. Empty means the rule applies to every request. Defaults to `[]`.",
+			"condition_ids": schema.SetAttribute{
+				MarkdownDescription: "UUIDs of the conditions (`opnsense_haproxy_condition`) this rule tests. Empty means the rule applies to every request. Defaults to `[]`.",
 				ElementType:         types.StringType,
 				Optional:            true,
 				Computed:            true,
@@ -111,13 +111,13 @@ func actionResourceSchema() schema.Schema {
 	}
 }
 
-func convertActionSchemaToStruct(d *actionResourceModel) (*haproxy.Action, error) {
+func convertRuleSchemaToStruct(d *ruleResourceModel) (*haproxy.Action, error) {
 	return &haproxy.Action{
 		Enabled:     tools.BoolToString(d.Enabled.ValueBool()),
 		Name:        d.Name.ValueString(),
 		Description: d.Description.ValueString(),
 		TestType:    api.SelectedMap(d.TestType.ValueString()),
-		LinkedAcls:  tools.SetToStringSlice(d.LinkedAcls),
+		LinkedAcls:  tools.SetToStringSlice(d.ConditionIds),
 		Operator:    api.SelectedMap(d.Operator.ValueString()),
 		Type:        api.SelectedMap(d.Type.ValueString()),
 		UseBackend:  api.SelectedMap(d.UseBackend.ValueString()),
@@ -127,16 +127,16 @@ func convertActionSchemaToStruct(d *actionResourceModel) (*haproxy.Action, error
 	}, nil
 }
 
-func convertActionStructToSchema(d *haproxy.Action) (*actionResourceModel, error) {
-	return &actionResourceModel{
-		Enabled:     types.BoolValue(tools.StringToBool(d.Enabled)),
-		Name:        types.StringValue(d.Name),
-		Description: types.StringValue(d.Description),
-		TestType:    types.StringValue(d.TestType.String()),
-		LinkedAcls:  tools.StringSliceToSet(d.LinkedAcls),
-		Operator:    types.StringValue(d.Operator.String()),
-		Type:        types.StringValue(d.Type.String()),
-		UseBackend:  types.StringValue(d.UseBackend.String()),
+func convertRuleStructToSchema(d *haproxy.Action) (*ruleResourceModel, error) {
+	return &ruleResourceModel{
+		Enabled:      types.BoolValue(tools.StringToBool(d.Enabled)),
+		Name:         types.StringValue(d.Name),
+		Description:  types.StringValue(d.Description),
+		TestType:     types.StringValue(d.TestType.String()),
+		ConditionIds: tools.StringSliceToSet(d.LinkedAcls),
+		Operator:     types.StringValue(d.Operator.String()),
+		Type:         types.StringValue(d.Type.String()),
+		UseBackend:   types.StringValue(d.UseBackend.String()),
 
 		HttpRequestAction: types.StringValue(d.HttpRequestAction.String()),
 		HttpRequestOption: types.StringValue(d.HttpRequestOption),

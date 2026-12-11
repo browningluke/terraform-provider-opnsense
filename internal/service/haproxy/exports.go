@@ -11,10 +11,10 @@ func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		newServerResource,
 		newBackendResource,
-		newAclResource,
-		newActionResource,
+		newConditionResource,
+		newRuleResource,
 		newFrontendResource,
-		newFrontendActionsResource,
+		newFrontendRulesResource,
 	}
 }
 

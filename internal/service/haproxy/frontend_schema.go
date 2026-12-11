@@ -31,7 +31,7 @@ func frontendResourceSchema() schema.Schema {
 	return schema.Schema{
 		MarkdownDescription: "A HAProxy frontend (OPNsense: Public Service) without TLS. " +
 			"Settings not listed here keep their OPNsense defaults on create and their current values on update. " +
-			"This resource never reads or writes the frontend's rule list; manage that with `opnsense_haproxy_frontend_actions`, " +
+			"This resource never reads or writes the frontend's rule list; manage that with `opnsense_haproxy_frontend_rules`, " +
 			"which in turn touches nothing else, so both can point at the same frontend. Requires the `os-haproxy` plugin.",
 		Version: 1,
 

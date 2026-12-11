@@ -14,27 +14,27 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
-var _ resource.Resource = &frontendActionsResource{}
-var _ resource.ResourceWithConfigure = &frontendActionsResource{}
-var _ resource.ResourceWithImportState = &frontendActionsResource{}
+var _ resource.Resource = &frontendRulesResource{}
+var _ resource.ResourceWithConfigure = &frontendRulesResource{}
+var _ resource.ResourceWithImportState = &frontendRulesResource{}
 
-func newFrontendActionsResource() resource.Resource {
-	return &frontendActionsResource{}
+func newFrontendRulesResource() resource.Resource {
+	return &frontendRulesResource{}
 }
 
-type frontendActionsResource struct {
+type frontendRulesResource struct {
 	client opnsense.Client
 }
 
-func (r *frontendActionsResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_haproxy_frontend_actions"
+func (r *frontendRulesResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = req.ProviderTypeName + "_haproxy_frontend_rules"
 }
 
-func (r *frontendActionsResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = frontendActionsResourceSchema()
+func (r *frontendRulesResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = frontendRulesResourceSchema()
 }
 
-func (r *frontendActionsResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+func (r *frontendRulesResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
@@ -51,8 +51,8 @@ func (r *frontendActionsResource) Configure(ctx context.Context, req resource.Co
 	r.client = opnsense.NewClient(apiClient)
 }
 
-func (r *frontendActionsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var data *frontendActionsResourceModel
+func (r *frontendRulesResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var data *frontendRulesResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -67,7 +67,7 @@ func (r *frontendActionsResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 
-	frontend, diags := convertFrontendActionsSchemaToStruct(ctx, data)
+	frontend, diags := convertFrontendRulesSchemaToStruct(ctx, data)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -75,7 +75,7 @@ func (r *frontendActionsResource) Create(ctx context.Context, req resource.Creat
 
 	if err := r.client.Haproxy().UpdateFrontendActions(ctx, frontendID, frontend); err != nil {
 		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to set haproxy frontend actions, got error: %s", err))
+			fmt.Sprintf("Unable to set haproxy frontend rules, got error: %s", err))
 		return
 	}
 
@@ -84,8 +84,8 @@ func (r *frontendActionsResource) Create(ctx context.Context, req resource.Creat
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *frontendActionsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var data *frontendActionsResourceModel
+func (r *frontendRulesResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var data *frontendRulesResourceModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -102,11 +102,11 @@ func (r *frontendActionsResource) Read(ctx context.Context, req resource.ReadReq
 		}
 
 		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to read haproxy frontend actions, got error: %s", err))
+			fmt.Sprintf("Unable to read haproxy frontend rules, got error: %s", err))
 		return
 	}
 
-	model, diags := convertFrontendActionsStructToSchema(ctx, data.Id.ValueString(), frontend)
+	model, diags := convertFrontendRulesStructToSchema(ctx, data.Id.ValueString(), frontend)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -114,15 +114,15 @@ func (r *frontendActionsResource) Read(ctx context.Context, req resource.ReadReq
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
-func (r *frontendActionsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *frontendActionsResourceModel
+func (r *frontendRulesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var data *frontendRulesResourceModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	frontend, diags := convertFrontendActionsSchemaToStruct(ctx, data)
+	frontend, diags := convertFrontendRulesSchemaToStruct(ctx, data)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -130,15 +130,15 @@ func (r *frontendActionsResource) Update(ctx context.Context, req resource.Updat
 
 	if err := r.client.Haproxy().UpdateFrontendActions(ctx, data.Id.ValueString(), frontend); err != nil {
 		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to set haproxy frontend actions, got error: %s", err))
+			fmt.Sprintf("Unable to set haproxy frontend rules, got error: %s", err))
 		return
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *frontendActionsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var data *frontendActionsResourceModel
+func (r *frontendRulesResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var data *frontendRulesResourceModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
@@ -153,11 +153,11 @@ func (r *frontendActionsResource) Delete(ctx context.Context, req resource.Delet
 			return
 		}
 		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to clear haproxy frontend actions, got error: %s", err))
+			fmt.Sprintf("Unable to clear haproxy frontend rules, got error: %s", err))
 		return
 	}
 }
 
-func (r *frontendActionsResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+func (r *frontendRulesResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }

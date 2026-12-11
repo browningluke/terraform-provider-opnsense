@@ -15,14 +15,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-type frontendActionsResourceModel struct {
+type frontendRulesResourceModel struct {
 	FrontendId types.String `tfsdk:"frontend_id"`
-	ActionIds  types.List   `tfsdk:"action_ids"`
+	RuleIds    types.List   `tfsdk:"rule_ids"`
 
 	Id types.String `tfsdk:"id"`
 }
 
-func frontendActionsResourceSchema() schema.Schema {
+func frontendRulesResourceSchema() schema.Schema {
 	return schema.Schema{
 		MarkdownDescription: "The ordered rule list (`linkedActions`) of an existing HAProxy frontend. " +
 			"This resource owns only that list. The frontend itself is managed with `opnsense_haproxy_frontend`, which never touches the list, or outside Terraform. " +
@@ -40,8 +40,8 @@ func frontendActionsResourceSchema() schema.Schema {
 					stringplanmodifier.RequiresReplace(),
 				},
 			},
-			"action_ids": schema.ListAttribute{
-				MarkdownDescription: "UUIDs of the rules (`opnsense_haproxy_action`) in evaluation order. HAProxy uses the first `use_backend` rule that matches.",
+			"rule_ids": schema.ListAttribute{
+				MarkdownDescription: "UUIDs of the rules (`opnsense_haproxy_rule`) in evaluation order. HAProxy uses the first `use_backend` rule that matches.",
 				ElementType:         types.StringType,
 				Required:            true,
 				Validators: []validator.List{
@@ -60,17 +60,17 @@ func frontendActionsResourceSchema() schema.Schema {
 	}
 }
 
-func convertFrontendActionsSchemaToStruct(ctx context.Context, d *frontendActionsResourceModel) (*haproxy.FrontendActions, diag.Diagnostics) {
+func convertFrontendRulesSchemaToStruct(ctx context.Context, d *frontendRulesResourceModel) (*haproxy.FrontendActions, diag.Diagnostics) {
 	ids := api.SelectedMapListOrdered{}
-	diags := d.ActionIds.ElementsAs(ctx, &ids, false)
+	diags := d.RuleIds.ElementsAs(ctx, &ids, false)
 	return &haproxy.FrontendActions{LinkedActions: ids}, diags
 }
 
-func convertFrontendActionsStructToSchema(ctx context.Context, id string, d *haproxy.FrontendActions) (*frontendActionsResourceModel, diag.Diagnostics) {
+func convertFrontendRulesStructToSchema(ctx context.Context, id string, d *haproxy.FrontendActions) (*frontendRulesResourceModel, diag.Diagnostics) {
 	ids, diags := types.ListValueFrom(ctx, types.StringType, []string(d.LinkedActions))
-	return &frontendActionsResourceModel{
+	return &frontendRulesResourceModel{
 		FrontendId: types.StringValue(id),
-		ActionIds:  ids,
+		RuleIds:    ids,
 		Id:         types.StringValue(id),
 	}, diags
 }

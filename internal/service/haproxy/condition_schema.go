@@ -17,7 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-type aclResourceModel struct {
+type conditionResourceModel struct {
 	Name          types.String `tfsdk:"name"`
 	Description   types.String `tfsdk:"description"`
 	Expression    types.String `tfsdk:"expression"`
@@ -55,9 +55,9 @@ func aclValueField(a *haproxy.Acl, expression string) *string {
 var aclExpressions = []string{"custom_acl", "hdr", "hdr_beg", "hdr_end", "hdr_reg", "hdr_sub", "path", "path_beg",
 	"path_dir", "path_end", "path_reg", "path_sub", "src", "ssl_fc_sni", "ssl_sni"}
 
-func aclResourceSchema() schema.Schema {
+func conditionResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "A HAProxy condition (ACL). Rules (`opnsense_haproxy_action`) use conditions to decide when they apply. Requires the `os-haproxy` plugin.",
+		MarkdownDescription: "A HAProxy condition (ACL). Rules (`opnsense_haproxy_rule`) use conditions to decide when they apply. Requires the `os-haproxy` plugin.",
 		Version:             1,
 
 		Attributes: map[string]schema.Attribute{
@@ -103,7 +103,7 @@ func aclResourceSchema() schema.Schema {
 	}
 }
 
-func convertAclSchemaToStruct(d *aclResourceModel) (*haproxy.Acl, error) {
+func convertConditionSchemaToStruct(d *conditionResourceModel) (*haproxy.Acl, error) {
 	acl := &haproxy.Acl{
 		Name:          d.Name.ValueString(),
 		Description:   d.Description.ValueString(),
@@ -119,12 +119,12 @@ func convertAclSchemaToStruct(d *aclResourceModel) (*haproxy.Acl, error) {
 	return acl, nil
 }
 
-func convertAclStructToSchema(d *haproxy.Acl) (*aclResourceModel, error) {
+func convertConditionStructToSchema(d *haproxy.Acl) (*conditionResourceModel, error) {
 	field := aclValueField(d, d.Expression.String())
 	if field == nil {
 		return nil, fmt.Errorf("expression %q is not supported by this resource, supported: %v", d.Expression.String(), aclExpressions)
 	}
-	return &aclResourceModel{
+	return &conditionResourceModel{
 		Name:          types.StringValue(d.Name),
 		Description:   types.StringValue(d.Description),
 		Expression:    types.StringValue(d.Expression.String()),

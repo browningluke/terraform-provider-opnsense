@@ -11,10 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestAclValueFollowsExpression(t *testing.T) {
+func TestConditionValueFollowsExpression(t *testing.T) {
 	for _, expr := range aclExpressions {
 		t.Run(expr, func(t *testing.T) {
-			acl, err := convertAclSchemaToStruct(&aclResourceModel{
+			acl, err := convertConditionSchemaToStruct(&conditionResourceModel{
 				Name:       types.StringValue("acl"),
 				Expression: types.StringValue(expr),
 				Value:      types.StringValue("v-" + expr),
@@ -22,7 +22,7 @@ func TestAclValueFollowsExpression(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, "v-"+expr, *aclValueField(acl, expr))
 
-			back, err := convertAclStructToSchema(acl)
+			back, err := convertConditionStructToSchema(acl)
 			require.NoError(t, err)
 			assert.Equal(t, expr, back.Expression.ValueString())
 			assert.Equal(t, "v-"+expr, back.Value.ValueString())
@@ -30,8 +30,8 @@ func TestAclValueFollowsExpression(t *testing.T) {
 	}
 }
 
-func TestAclHostAndPath(t *testing.T) {
-	acl, err := convertAclSchemaToStruct(&aclResourceModel{
+func TestConditionHostAndPath(t *testing.T) {
+	acl, err := convertConditionSchemaToStruct(&conditionResourceModel{
 		Expression: types.StringValue("hdr_end"),
 		Value:      types.StringValue(".example.com"),
 	})
@@ -40,25 +40,25 @@ func TestAclHostAndPath(t *testing.T) {
 	assert.Empty(t, acl.PathBeg, "only the field of the chosen expression is set")
 }
 
-func TestAclUnsupportedExpressionOnRead(t *testing.T) {
-	_, err := convertAclStructToSchema(&haproxy.Acl{Expression: api.SelectedMap("http_method")})
+func TestConditionUnsupportedExpressionOnRead(t *testing.T) {
+	_, err := convertConditionStructToSchema(&haproxy.Acl{Expression: api.SelectedMap("http_method")})
 	assert.ErrorContains(t, err, "http_method")
 }
 
-func TestFrontendActionsKeepOrder(t *testing.T) {
+func TestFrontendRulesKeepOrder(t *testing.T) {
 	ctx := context.Background()
 	order := []string{"6b1a0c6e-0000-4000-8000-00000000000b", "6b1a0c6e-0000-4000-8000-00000000000a"}
 
 	list, diags := types.ListValueFrom(ctx, types.StringType, order)
 	require.False(t, diags.HasError())
-	fe, diags := convertFrontendActionsSchemaToStruct(ctx, &frontendActionsResourceModel{ActionIds: list})
+	fe, diags := convertFrontendRulesSchemaToStruct(ctx, &frontendRulesResourceModel{RuleIds: list})
 	require.False(t, diags.HasError())
 	assert.Equal(t, api.SelectedMapListOrdered(order), fe.LinkedActions)
 
-	model, diags := convertFrontendActionsStructToSchema(ctx, "fe-id", fe)
+	model, diags := convertFrontendRulesStructToSchema(ctx, "fe-id", fe)
 	require.False(t, diags.HasError())
 	var got []string
-	require.False(t, model.ActionIds.ElementsAs(ctx, &got, false).HasError())
+	require.False(t, model.RuleIds.ElementsAs(ctx, &got, false).HasError())
 	assert.Equal(t, order, got)
 	assert.Equal(t, "fe-id", model.FrontendId.ValueString())
 }

@@ -3,17 +3,17 @@
 page_title: "opnsense_haproxy_frontend Resource - terraform-provider-opnsense"
 subcategory: ""
 description: |-
-  A HAProxy frontend (OPNsense: Public Service) without TLS. Settings not listed here keep their OPNsense defaults on create and their current values on update. This resource never reads or writes the frontend's rule list; manage that with opnsense_haproxy_frontend_actions, which in turn touches nothing else, so both can point at the same frontend. Requires the os-haproxy plugin.
+  A HAProxy frontend (OPNsense: Public Service) without TLS. Settings not listed here keep their OPNsense defaults on create and their current values on update. This resource never reads or writes the frontend's rule list; manage that with opnsense_haproxy_frontend_rules, which in turn touches nothing else, so both can point at the same frontend. Requires the os-haproxy plugin.
 ---
 
 # opnsense_haproxy_frontend (Resource)
 
-A HAProxy frontend (OPNsense: Public Service) without TLS. Settings not listed here keep their OPNsense defaults on create and their current values on update. This resource never reads or writes the frontend's rule list; manage that with `opnsense_haproxy_frontend_actions`, which in turn touches nothing else, so both can point at the same frontend. Requires the `os-haproxy` plugin.
+A HAProxy frontend (OPNsense: Public Service) without TLS. Settings not listed here keep their OPNsense defaults on create and their current values on update. This resource never reads or writes the frontend's rule list; manage that with `opnsense_haproxy_frontend_rules`, which in turn touches nothing else, so both can point at the same frontend. Requires the `os-haproxy` plugin.
 
 ## Example Usage
 
 ```terraform
-# Plain HTTP frontend. Its rule list is set with opnsense_haproxy_frontend_actions.
+# Plain HTTP frontend. Its rule list is set with opnsense_haproxy_frontend_rules.
 # Binding port 80 on all addresses needs the web GUI's HTTP redirect disabled
 # (System > Settings > Administration), which otherwise holds port 80.
 resource "opnsense_haproxy_frontend" "http" {
