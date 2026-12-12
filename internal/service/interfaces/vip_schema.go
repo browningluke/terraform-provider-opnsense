@@ -42,7 +42,7 @@ func vipResourceSchema() schema.Schema {
 				},
 			},
 			"interface": schema.StringAttribute{
-				MarkdownDescription: "Choose which interface this VIP applies to.",
+				MarkdownDescription: "Identifier of the interface this VIP applies to, e.g. `wan`, `lan`, `opt1`. Not the interface description shown in the UI. For an assigned interface, reference `opnsense_interfaces_assignment.<name>.id`. Defaults to `wan`.",
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString("wan"),
@@ -96,7 +96,7 @@ func vipDataSourceSchema() dschema.Schema {
 				Computed:            true,
 			},
 			"interface": schema.StringAttribute{
-				MarkdownDescription: "Choose which interface this VIP applies to.",
+				MarkdownDescription: "Identifier of the interface this VIP applies to, e.g. `wan`, `lan`, `opt1`.",
 				Computed:            true,
 			},
 			"network": schema.StringAttribute{
