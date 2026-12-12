@@ -23,4 +23,5 @@ Virtual IPs allow an OPNsense firewall to assign multiple IP addresses to the sa
 - `interface` (String) Choose which interface this VIP applies to.
 - `mode` (String) Mode of the VIP. One of `ipalias`, `carp`, or `proxyarp`. `proxyarp` cannot be bound to by anything running on the firewall, such as IPsec, OpenVPN, etc. In most cases an `ipalias` should be used.
 - `network` (String) Provide an address and subnet to use. (e.g 192.168.0.1/24)
+- `no_bind` (Boolean) Deny service binding. When enabled, services on the firewall that listen on all addresses of an interface (such as the web GUI, Unbound or NTP) won't bind to this VIP.
 
