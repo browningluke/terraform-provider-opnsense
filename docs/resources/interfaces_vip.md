@@ -13,17 +13,26 @@ Virtual IPs allow an OPNsense firewall to assign multiple IP addresses to the sa
 
 ```terraform
 resource "opnsense_interfaces_vip" "proxyarp_example_vip" {
-  mode = "proxyarp"
+  mode        = "proxyarp"
   interface   = "wan"
-  network = "192.168.0.189/32"
+  network     = "192.168.0.189/32"
   description = "proxyarp example vip"
 }
 
 resource "opnsense_interfaces_vip" "ipalias_example_vip" {
-    mode        = "ipalias"
-    interface   = "wan"
-    network     = "192.168.0.166/32"
-    description = "ipalias example vip"
+  mode        = "ipalias"
+  interface   = "wan"
+  network     = "192.168.0.166/32"
+  description = "ipalias example vip"
+}
+
+# `interface` takes the identifier (wan, lan, optN), not the description.
+# For an assigned interface, reference the assignment's id.
+resource "opnsense_interfaces_vip" "iot_example_vip" {
+  mode        = "ipalias"
+  interface   = opnsense_interfaces_assignment.iot.id
+  network     = "10.30.0.2/32"
+  description = "iot example vip"
 }
 ```
 
@@ -38,7 +47,7 @@ resource "opnsense_interfaces_vip" "ipalias_example_vip" {
 
 - `description` (String) Optional description here for your reference (not parsed).
 - `gateway` (String) For some interface types a gateway is required to configure an IP Alias (ppp/pppoe/tun), leave this field empty for all other interface types.
-- `interface` (String) Choose which interface this VIP applies to.
+- `interface` (String) Identifier of the interface this VIP applies to, e.g. `wan`, `lan`, `opt1`. Not the interface description shown in the UI. For an assigned interface, reference `opnsense_interfaces_assignment.<name>.id`. Defaults to `wan`.
 - `mode` (String) Mode of the VIP. One of `ipalias` or `proxyarp`. `proxyarp` cannot be bound to by anything running on the firewall, such as IPsec, OpenVPN, etc. In most cases an `ipalias` should be used.
 - `no_bind` (Boolean) Deny service binding. When enabled, services on the firewall that listen on all addresses of an interface (such as the web GUI, Unbound or NTP) won't bind to this VIP. Defaults to `false`.
 
