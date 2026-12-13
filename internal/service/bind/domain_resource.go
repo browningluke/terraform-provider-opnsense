@@ -119,6 +119,14 @@ func (r *domainResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 
+	// This resource writes type = primary; adopting a secondary or forward
+	// zone would silently turn it into a primary one on the next update.
+	if t := resourceStruct.Type.String(); t != "" && t != "primary" {
+		resp.Diagnostics.AddError("Unsupported zone type",
+			fmt.Sprintf("Bind domain %s is a %s zone; opnsense_bind_domain only manages primary zones.", data.Id.ValueString(), t))
+		return
+	}
+
 	resourceModel, err := convertDomainStructToSchema(resourceStruct)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
