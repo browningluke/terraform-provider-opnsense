@@ -51,8 +51,23 @@ resource "opnsense_kea_dhcpv6_subnet" "example" {
 
 ### Optional
 
+> **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
+
 - `allocator` (String) Address allocator to use. Defaults to `""`.
 - `auto_collect` (Boolean) When enabled, option data such as DNS servers is updated automatically from the interface settings; with a dynamic prefix this also sets the correct primary IP address. `dns_servers` and `domain_search` must be empty. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `false`.
+- `ddns_conflict_resolution_mode` (String) How Kea resolves conflicts with existing DNS entries. One of `"no-check-with-dhcid"`, `"check-exists-with-dhcid"`, `"no-check-without-dhcid"`, or `""` for the Kea default (`check-with-dhcid`). When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `ddns_dns_port` (Number) Port of the DNS server that receives the dynamic DNS updates. Set to `-1` to use the default port (53). When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `-1`.
+- `ddns_dns_server` (String) IP address of the authoritative DNS server that receives the dynamic DNS updates. Must be set together with `ddns_forward_zone`. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `ddns_domain_key_algorithm` (String) TSIG algorithm of the key, required when a TSIG secret is set. One of `"hmac-md5"`, `"hmac-sha1"`, `"hmac-sha224"`, `"hmac-sha256"`, `"hmac-sha384"`, `"hmac-sha512"`. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `ddns_domain_key_name` (String) Name of the TSIG key used to sign the dynamic DNS updates. Must be set together with `ddns_domain_key_secret_wo`. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `ddns_domain_key_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Base64 encoded TSIG secret used to sign the dynamic DNS updates. Write-only: it is sent to OPNsense on create and when `ddns_domain_key_secret_wo_version` changes, and never stored in state. Otherwise the secret on OPNsense is kept.
+- `ddns_domain_key_secret_wo_version` (Number) Version of `ddns_domain_key_secret_wo`. Change it to send the secret to OPNsense again.
+- `ddns_forward_zone` (String) Forward DNS zone that Kea sends dynamic DNS updates to for this subnet (e.g. `"lan.example.com"`). Must be set together with `ddns_dns_server`. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `ddns_override_client_update` (Boolean) When enabled, Kea performs the forward DNS update itself even if the client asked to do it (FQDN option S flag). When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `false`.
+- `ddns_override_no_update` (Boolean) When enabled, Kea updates DNS even if the client asked the server not to (FQDN option N flag). When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `false`.
+- `ddns_qualifying_suffix` (String) Suffix appended to partial client hostnames to build the fully qualified name used in DNS updates. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `ddns_reverse_zone` (String) Reverse DNS zone that Kea sends PTR updates to for this subnet (e.g. `"1.168.192.in-addr.arpa"`). Leave empty to skip reverse updates. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `ddns_update_on_renew` (Boolean) When enabled, Kea sends DNS updates on every lease renewal instead of only when the lease is new or its name changed. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `false`.
 - `description` (String) Optional description.
 - `dns_servers` (Set of String) DNS servers to offer. Defaults to `[]`.
 - `domain_search` (Set of String) Domain search list. Defaults to `[]`.

@@ -30,6 +30,7 @@ func TestAccKeaDhcpv6SubnetResource(t *testing.T) {
 					resource.TestCheckResourceAttr("opnsense_kea_dhcpv6_subnet.test", "auto_collect", "false"),
 					resource.TestCheckResourceAttr("opnsense_kea_dhcpv6_subnet.test", "valid_lifetime", "-1"),
 					resource.TestCheckResourceAttrSet("opnsense_kea_dhcpv6_subnet.test", "subnet_id"),
+					resource.TestCheckResourceAttr("opnsense_kea_dhcpv6_subnet.test", "ddns_forward_zone", ""),
 					resource.TestCheckResourceAttr("opnsense_kea_dhcpv6_subnet.test", "description", "Test Kea DHCPv6 Subnet"),
 					resource.TestCheckResourceAttrSet("opnsense_kea_dhcpv6_subnet.test", "id"),
 				),

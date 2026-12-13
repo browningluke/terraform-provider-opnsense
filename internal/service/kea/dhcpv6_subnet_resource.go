@@ -69,6 +69,12 @@ func (r *dhcpv6SubnetResource) Create(ctx context.Context, req resource.CreateRe
 			fmt.Sprintf("Unable to parse subnet, got error: %s", err))
 		return
 	}
+	secret, diags := subnetDdnsSecret(ctx, req.Config, &data.subnetDdnsSecretModel, nil, "")
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	subnet.DdnsDomainKeySecret = secret
 
 	id, err := r.client.Kea().AddSubnetV6(ctx, subnet)
 	if err != nil {
@@ -105,6 +111,7 @@ func (r *dhcpv6SubnetResource) setStateFromRemote(ctx context.Context, state int
 	if model.SubnetId.IsUnknown() {
 		model.SubnetId = types.Int64Null()
 	}
+	model.DdnsDomainKeySecretWo = types.StringNull()
 	return state.Set(ctx, &model)
 }
 
@@ -138,6 +145,9 @@ func (r *dhcpv6SubnetResource) Read(ctx context.Context, req resource.ReadReques
 
 	model := dhcpv6SubnetResourceModel{dhcpv6SubnetModel: *resModel}
 	model.Id = data.Id
+	// The secret is never read back; its version only exists in Terraform.
+	model.DdnsDomainKeySecretWo = types.StringNull()
+	model.DdnsDomainKeySecretWoVersion = data.DdnsDomainKeySecretWoVersion
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
@@ -157,14 +167,20 @@ func (r *dhcpv6SubnetResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 
-	// This resource does not model DDNS yet: keep the stored DDNS settings.
+	// The TSIG secret is a plain Base64 field: keep the stored one unless
+	// the write-only version changed.
 	current, err := r.client.Kea().GetSubnetV6(ctx, plan.Id.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to read subnet before update, got error: %s", err))
 		return
 	}
-	keepSubnetV6Ddns(res, current)
+	secret, diags := subnetDdnsSecret(ctx, req.Config, &plan.subnetDdnsSecretModel, &state.subnetDdnsSecretModel, current.DdnsDomainKeySecret)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	res.DdnsDomainKeySecret = secret
 	keepSubnetV6Identity(res, current)
 
 	err = r.client.Kea().UpdateSubnetV6(ctx, plan.Id.ValueString(), res)

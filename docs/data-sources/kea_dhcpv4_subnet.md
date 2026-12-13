@@ -29,6 +29,17 @@ data "opnsense_kea_dhcpv4_subnet" "example" {
 - `allocator` (String) Allocator method used when offering leases to clients (`""` for the Kea default).
 - `auto_collect` (Boolean) Automatically update option data from the GUI for relevant attributes.
 - `classless_static_routes` (Attributes Set) Classless static routes (option 121) offered to the clients. (see [below for nested schema](#nestedatt--classless_static_routes))
+- `ddns_conflict_resolution_mode` (String) How Kea resolves conflicts with existing DNS entries (`""` is the Kea default).
+- `ddns_dns_port` (Number) Port of the DNS server that receives the dynamic DNS updates (`-1` means the default port).
+- `ddns_dns_server` (String) IP address of the DNS server that receives the dynamic DNS updates.
+- `ddns_domain_key_algorithm` (String) TSIG algorithm of the key.
+- `ddns_domain_key_name` (String) Name of the TSIG key used to sign the dynamic DNS updates. The TSIG secret is not exposed.
+- `ddns_forward_zone` (String) Forward DNS zone that Kea sends dynamic DNS updates to for this subnet.
+- `ddns_override_client_update` (Boolean) Whether Kea performs the forward DNS update even if the client asked to do it.
+- `ddns_override_no_update` (Boolean) Whether Kea updates DNS even if the client asked it not to.
+- `ddns_qualifying_suffix` (String) Suffix appended to partial client hostnames in DNS updates.
+- `ddns_reverse_zone` (String) Reverse DNS zone that Kea sends PTR updates to for this subnet.
+- `ddns_update_on_renew` (Boolean) Whether Kea sends DNS updates on every lease renewal.
 - `description` (String) Optional description here for your reference (not parsed).
 - `dns_servers` (Set of String) DNS servers to offer to the clients.
 - `domain_name` (String) Domain name to offer to the client.

@@ -1,9 +1,12 @@
 package kea
 
 import (
+	"context"
 	"testing"
 
 	"github.com/browningluke/opnsense-go/pkg/kea"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func TestConvertDhcpv4SubnetNewFields(t *testing.T) {
@@ -46,6 +49,15 @@ func TestConvertDhcpv4SubnetNewFields(t *testing.T) {
 	}
 }
 
+func TestSubnetDdnsSecretKeepsCurrentWhenVersionUnchanged(t *testing.T) {
+	plan := &subnetDdnsSecretModel{DdnsDomainKeySecretWoVersion: types.Int64Value(1)}
+	state := &subnetDdnsSecretModel{DdnsDomainKeySecretWoVersion: types.Int64Value(1)}
+	got, diags := subnetDdnsSecret(context.Background(), tfsdkConfigUnused(), plan, state, "Y3VycmVudA==")
+	if diags.HasError() || got != "Y3VycmVudA==" {
+		t.Fatalf("expected the current secret to be kept, got %q (%v)", got, diags)
+	}
+}
+
 func TestKeepSubnetV4Identity(t *testing.T) {
 	dst := &kea.SubnetV4{}
 	keepSubnetV4Identity(dst, &kea.SubnetV4{SubnetId: "3"})
@@ -54,12 +66,6 @@ func TestKeepSubnetV4Identity(t *testing.T) {
 	}
 }
 
-func TestKeepSubnetV4Ddns(t *testing.T) {
-	current := &kea.SubnetV4{DdnsForwardZone: "lan.example.com", DdnsDomainKeySecret: "c2VjcmV0", DdnsDnsPort: "53530"}
-	dst := &kea.SubnetV4{Subnet: "192.0.2.0/24"}
-	keepSubnetV4Ddns(dst, current)
-	if dst.Subnet != "192.0.2.0/24" || dst.DdnsForwardZone != "lan.example.com" ||
-		dst.DdnsDomainKeySecret != "c2VjcmV0" || dst.DdnsDnsPort != "53530" {
-		t.Fatalf("unexpected subnet: %+v", dst)
-	}
-}
+// tfsdkConfigUnused returns an empty config; it is only read when the
+// write-only version changed.
+func tfsdkConfigUnused() tfsdk.Config { return tfsdk.Config{} }

@@ -43,6 +43,8 @@ type dhcpv6SubnetModel struct {
 	ValidLifetime types.Int64 `tfsdk:"valid_lifetime"`
 	Options       types.Set   `tfsdk:"options"`
 
+	subnetDdnsModel
+
 	Description types.String `tfsdk:"description"`
 
 	Id types.String `tfsdk:"id"`
@@ -51,6 +53,7 @@ type dhcpv6SubnetModel struct {
 // dhcpv6SubnetResourceModel describes the resource data model.
 type dhcpv6SubnetResourceModel struct {
 	dhcpv6SubnetModel
+	subnetDdnsSecretModel
 }
 
 func dhcpv6SubnetResourceSchema() schema.Schema {
@@ -164,6 +167,9 @@ func dhcpv6SubnetResourceSchema() schema.Schema {
 			},
 		},
 	}
+	for k, v := range subnetDdnsResourceAttributes() {
+		s.Attributes[k] = v
+	}
 	return s
 }
 
@@ -225,6 +231,9 @@ func dhcpv6SubnetDataSourceSchema() dschema.Schema {
 			},
 		},
 	}
+	for k, v := range subnetDdnsDataSourceAttributes() {
+		s.Attributes[k] = v
+	}
 	return s
 }
 
@@ -238,17 +247,30 @@ func convertDhcpv6SubnetSchemaToStruct(d *dhcpv6SubnetModel) (*kea.SubnetV6, err
 	if !d.Options.IsNull() && !d.Options.IsUnknown() {
 		options = tools.SetToStringSlice(d.Options)
 	}
+	ddns := d.subnetDdnsModel.toFields()
+
 	return &kea.SubnetV6{
-		SubnetId:              subnetId,
-		ValidLifetime:         int64OrUnset(d.ValidLifetime),
-		Option:                api.SelectedMapList(options),
-		Subnet:                d.Subnet.ValueString(),
-		Allocator:             api.SelectedMap(d.Allocator.ValueString()),
-		PDAllocator:           api.SelectedMap(d.PDAllocator.ValueString()),
-		Pools:                 tools.SetToString(d.Pools, "\n"),
-		Interface:             api.SelectedMap(d.Interface.ValueString()),
-		DynamicPrefix:         tools.BoolToString(d.DynamicPrefix.ValueBool()),
-		OptionDataAutoCollect: tools.BoolToString(d.AutoCollect.ValueBool()),
+		SubnetId:                   subnetId,
+		ValidLifetime:              int64OrUnset(d.ValidLifetime),
+		Option:                     api.SelectedMapList(options),
+		DdnsForwardZone:            ddns.ForwardZone,
+		DdnsReverseZone:            ddns.ReverseZone,
+		DdnsQualifyingSuffix:       ddns.QualifyingSuffix,
+		DdnsDnsServer:              ddns.DnsServer,
+		DdnsDnsPort:                ddns.DnsPort,
+		DdnsDomainKeyName:          ddns.KeyName,
+		DdnsDomainKeyAlgorithm:     api.SelectedMap(ddns.KeyAlgorithm),
+		DdnsOverrideNoUpdate:       ddns.OverrideNoUpdate,
+		DdnsOverrideClientUpdate:   ddns.OverrideClientUpdate,
+		DdnsUpdateOnRenew:          ddns.UpdateOnRenew,
+		DdnsConflictResolutionMode: api.SelectedMap(ddns.ConflictResolutionMode),
+		Subnet:                     d.Subnet.ValueString(),
+		Allocator:                  api.SelectedMap(d.Allocator.ValueString()),
+		PDAllocator:                api.SelectedMap(d.PDAllocator.ValueString()),
+		Pools:                      tools.SetToString(d.Pools, "\n"),
+		Interface:                  api.SelectedMap(d.Interface.ValueString()),
+		DynamicPrefix:              tools.BoolToString(d.DynamicPrefix.ValueBool()),
+		OptionDataAutoCollect:      tools.BoolToString(d.AutoCollect.ValueBool()),
 		OptionData: kea.OptionDataV6{
 			DomainNameServers: tools.SetToStringSlice(d.DnsServers),
 			DomainSearch:      tools.SetToStringSlice(d.DomainSearch),
@@ -264,6 +286,19 @@ func convertDhcpv6SubnetStructToSchema(d *kea.SubnetV6) (*dhcpv6SubnetModel, err
 		SubnetId:      tools.StringToInt64Null(d.SubnetId),
 		ValidLifetime: types.Int64Value(tools.StringToInt64(d.ValidLifetime)),
 		Options:       tools.StringSliceToSet(d.Option),
+		subnetDdnsModel: subnetDdnsFields{
+			ForwardZone:            d.DdnsForwardZone,
+			ReverseZone:            d.DdnsReverseZone,
+			QualifyingSuffix:       d.DdnsQualifyingSuffix,
+			DnsServer:              d.DdnsDnsServer,
+			DnsPort:                d.DdnsDnsPort,
+			KeyName:                d.DdnsDomainKeyName,
+			KeyAlgorithm:           string(d.DdnsDomainKeyAlgorithm),
+			OverrideNoUpdate:       d.DdnsOverrideNoUpdate,
+			OverrideClientUpdate:   d.DdnsOverrideClientUpdate,
+			UpdateOnRenew:          d.DdnsUpdateOnRenew,
+			ConflictResolutionMode: string(d.DdnsConflictResolutionMode),
+		}.toModel(),
 		Subnet:        types.StringValue(d.Subnet),
 		Allocator:     types.StringValue(d.Allocator.String()),
 		PDAllocator:   types.StringValue(d.PDAllocator.String()),

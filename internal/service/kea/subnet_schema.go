@@ -404,37 +404,3 @@ func copySubnetV4Unmodelled(dst, src *kea.SubnetV4) {
 	dst.DdnsUpdateOnRenew = src.DdnsUpdateOnRenew
 	dst.DdnsConflictResolutionMode = src.DdnsConflictResolutionMode
 }
-
-// keepSubnetV4Ddns copies the DDNS fields from the current subnet: the
-// subnet resources do not model them, so an update must not clear them.
-func keepSubnetV4Ddns(dst, current *kea.SubnetV4) {
-	dst.DdnsForwardZone = current.DdnsForwardZone
-	dst.DdnsReverseZone = current.DdnsReverseZone
-	dst.DdnsQualifyingSuffix = current.DdnsQualifyingSuffix
-	dst.DdnsDnsServer = current.DdnsDnsServer
-	dst.DdnsDnsPort = current.DdnsDnsPort
-	dst.DdnsDomainKeyName = current.DdnsDomainKeyName
-	dst.DdnsDomainKeySecret = current.DdnsDomainKeySecret
-	dst.DdnsDomainKeyAlgorithm = current.DdnsDomainKeyAlgorithm
-	dst.DdnsOverrideNoUpdate = current.DdnsOverrideNoUpdate
-	dst.DdnsOverrideClientUpdate = current.DdnsOverrideClientUpdate
-	dst.DdnsUpdateOnRenew = current.DdnsUpdateOnRenew
-	dst.DdnsConflictResolutionMode = current.DdnsConflictResolutionMode
-}
-
-// keepSubnetV6Ddns copies the DDNS fields from the current subnet: the
-// subnet resources do not model them, so an update must not clear them.
-func keepSubnetV6Ddns(dst, current *kea.SubnetV6) {
-	dst.DdnsForwardZone = current.DdnsForwardZone
-	dst.DdnsReverseZone = current.DdnsReverseZone
-	dst.DdnsQualifyingSuffix = current.DdnsQualifyingSuffix
-	dst.DdnsDnsServer = current.DdnsDnsServer
-	dst.DdnsDnsPort = current.DdnsDnsPort
-	dst.DdnsDomainKeyName = current.DdnsDomainKeyName
-	dst.DdnsDomainKeySecret = current.DdnsDomainKeySecret
-	dst.DdnsDomainKeyAlgorithm = current.DdnsDomainKeyAlgorithm
-	dst.DdnsOverrideNoUpdate = current.DdnsOverrideNoUpdate
-	dst.DdnsOverrideClientUpdate = current.DdnsOverrideClientUpdate
-	dst.DdnsUpdateOnRenew = current.DdnsUpdateOnRenew
-	dst.DdnsConflictResolutionMode = current.DdnsConflictResolutionMode
-}

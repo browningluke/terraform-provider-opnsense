@@ -24,6 +24,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+// ddnsKeyAlgorithms are the TSIG algorithms Kea accepts (KeaDhcpv4.xml).
+var ddnsKeyAlgorithms = []string{"hmac-md5", "hmac-sha1", "hmac-sha224", "hmac-sha256", "hmac-sha384", "hmac-sha512"}
+
+// ddnsConflictResolutionModes are the non-default conflict resolution modes;
+// "" selects the Kea default (check-with-dhcid).
+var ddnsConflictResolutionModes = []string{"no-check-with-dhcid", "check-exists-with-dhcid", "no-check-without-dhcid"}
+
 // dhcpv4SubnetModel holds the attributes shared by the resource and the data
 // source.
 type dhcpv4SubnetModel struct {
@@ -65,6 +72,8 @@ type dhcpv4SubnetModel struct {
 	Allocator types.String `tfsdk:"allocator"`
 	PingCheck types.Bool   `tfsdk:"ping_check"`
 
+	subnetDdnsModel
+
 	Description types.String `tfsdk:"description"`
 
 	Id types.String `tfsdk:"id"`
@@ -73,6 +82,7 @@ type dhcpv4SubnetModel struct {
 // dhcpv4SubnetResourceModel describes the resource data model.
 type dhcpv4SubnetResourceModel struct {
 	dhcpv4SubnetModel
+	subnetDdnsSecretModel
 }
 
 // classlessStaticRouteModel is one option 121 route.
@@ -310,6 +320,9 @@ func dhcpv4SubnetResourceSchema() schema.Schema {
 			},
 		},
 	}
+	for k, v := range subnetDdnsResourceAttributes() {
+		s.Attributes[k] = v
+	}
 	return s
 }
 
@@ -436,6 +449,9 @@ func dhcpv4SubnetDataSourceSchema() dschema.Schema {
 			},
 		},
 	}
+	for k, v := range subnetDdnsDataSourceAttributes() {
+		s.Attributes[k] = v
+	}
 	return s
 }
 
@@ -469,6 +485,8 @@ func convertDhcpv4SubnetSchemaToStruct(d *dhcpv4SubnetModel) (*kea.SubnetV4, err
 		classlessPieces = append(classlessPieces, route.DestinationNetwork.ValueString()+" - "+route.RouterIp.ValueString())
 	}
 
+	ddns := d.subnetDdnsModel.toFields()
+
 	validLifetime := ""
 	if !d.ValidLifetime.IsNull() && !d.ValidLifetime.IsUnknown() {
 		validLifetime = tools.Int64ToString(d.ValidLifetime.ValueInt64())
@@ -495,15 +513,26 @@ func convertDhcpv4SubnetSchemaToStruct(d *dhcpv4SubnetModel) (*kea.SubnetV4, err
 			V6OnlyPreferred:      int64OrUnset(d.V6OnlyPreferred),
 			V4Dnr:                d.V4Dnr.ValueString(),
 		},
-		Option:        api.SelectedMapList(options),
-		Allocator:     api.SelectedMap(d.Allocator.ValueString()),
-		PingCheck:     tools.BoolToString(d.PingCheck.ValueBool()),
-		Interface:     api.SelectedMap(d.Interface.ValueString()),
-		MatchCode:     api.SelectedMap(int64OrUnset(d.MatchCode)),
-		MatchEncoding: api.SelectedMap(d.MatchEncoding.ValueString()),
-		MatchData:     d.MatchData.ValueString(),
-		SubnetId:      subnetId,
-		Description:   d.Description.ValueString(),
+		Option:                     api.SelectedMapList(options),
+		Allocator:                  api.SelectedMap(d.Allocator.ValueString()),
+		PingCheck:                  tools.BoolToString(d.PingCheck.ValueBool()),
+		DdnsForwardZone:            ddns.ForwardZone,
+		DdnsReverseZone:            ddns.ReverseZone,
+		DdnsQualifyingSuffix:       ddns.QualifyingSuffix,
+		DdnsDnsServer:              ddns.DnsServer,
+		DdnsDnsPort:                ddns.DnsPort,
+		DdnsDomainKeyName:          ddns.KeyName,
+		DdnsDomainKeyAlgorithm:     api.SelectedMap(ddns.KeyAlgorithm),
+		DdnsOverrideNoUpdate:       ddns.OverrideNoUpdate,
+		DdnsOverrideClientUpdate:   ddns.OverrideClientUpdate,
+		DdnsUpdateOnRenew:          ddns.UpdateOnRenew,
+		DdnsConflictResolutionMode: api.SelectedMap(ddns.ConflictResolutionMode),
+		Interface:                  api.SelectedMap(d.Interface.ValueString()),
+		MatchCode:                  api.SelectedMap(int64OrUnset(d.MatchCode)),
+		MatchEncoding:              api.SelectedMap(d.MatchEncoding.ValueString()),
+		MatchData:                  d.MatchData.ValueString(),
+		SubnetId:                   subnetId,
+		Description:                d.Description.ValueString(),
 	}, nil
 }
 
@@ -527,6 +556,20 @@ func convertDhcpv4SubnetStructToSchema(d *kea.SubnetV4) (*dhcpv4SubnetModel, err
 		Options:           tools.StringSliceToSet(d.Option),
 		Allocator:         types.StringValue(d.Allocator.String()),
 		PingCheck:         types.BoolValue(tools.StringToBool(d.PingCheck)),
+
+		subnetDdnsModel: subnetDdnsFields{
+			ForwardZone:            d.DdnsForwardZone,
+			ReverseZone:            d.DdnsReverseZone,
+			QualifyingSuffix:       d.DdnsQualifyingSuffix,
+			DnsServer:              d.DdnsDnsServer,
+			DnsPort:                d.DdnsDnsPort,
+			KeyName:                d.DdnsDomainKeyName,
+			KeyAlgorithm:           string(d.DdnsDomainKeyAlgorithm),
+			OverrideNoUpdate:       d.DdnsOverrideNoUpdate,
+			OverrideClientUpdate:   d.DdnsOverrideClientUpdate,
+			UpdateOnRenew:          d.DdnsUpdateOnRenew,
+			ConflictResolutionMode: string(d.DdnsConflictResolutionMode),
+		}.toModel(),
 
 		Interface:       types.StringValue(d.Interface.String()),
 		MatchCode:       types.Int64Value(tools.StringToInt64(d.MatchCode.String())),
