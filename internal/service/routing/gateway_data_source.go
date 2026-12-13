@@ -68,6 +68,11 @@ func (d *gatewayDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		return
 	}
 	model.Id = data.Id
+	if err := fillGatewayInterface(ctx, d.client, model); err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read gateway interface, got error: %s", err))
+		return
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }

@@ -42,7 +42,7 @@ resource "opnsense_route" "backup_mgmt" {
 
 ### Required
 
-- `interface` (String) Choose which interface this gateway applies to. Use the interface identifier, e.g. `wan`, `lan`, `opt1`.
+- `interface` (String) Choose which interface this gateway applies to. Use the interface identifier, e.g. `wan`, `lan`, `opt1`. OPNsense only accepts enabled interfaces: a gateway on a disabled interface can be read and imported, but not updated until the interface is enabled.
 - `name` (String) Gateway name. Letters, digits, `_` and `-` only, max 32 characters. This is the value routes, gateway groups and firewall rules refer to.
 
 ### Optional

@@ -64,7 +64,30 @@ func (r *gatewayResource) readInto(ctx context.Context, id string) (*gatewayReso
 		return nil, err
 	}
 	model.Id = types.StringValue(id)
+	if err := fillGatewayInterface(ctx, r.client, model); err != nil {
+		return nil, err
+	}
 	return model, nil
+}
+
+// fillGatewayInterface restores the interface of a gateway on a disabled
+// interface: get_gateway only offers enabled interfaces as options, so the
+// interface reads back empty, while the search rows carry the stored identifier.
+func fillGatewayInterface(ctx context.Context, client opnsense.Client, model *gatewayResourceModel) error {
+	if model.Interface.ValueString() != "" {
+		return nil
+	}
+	search, err := client.Routing().GatewaysSearch(ctx)
+	if err != nil {
+		return err
+	}
+	for _, row := range search.Rows {
+		if row.Uuid == model.Id.ValueString() {
+			model.Interface = types.StringValue(row.Interface)
+			return nil
+		}
+	}
+	return nil
 }
 
 func (r *gatewayResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
