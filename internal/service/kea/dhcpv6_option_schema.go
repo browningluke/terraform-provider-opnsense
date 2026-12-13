@@ -33,7 +33,7 @@ type dhcpv6OptionResourceModel struct {
 
 func dhcpv6OptionResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Custom Kea DHCPv6 options (Services > Kea DHCP > Kea DHCPv6 > Options). Subnets and reservations can reference them by ID once they support it.",
+		MarkdownDescription: "Custom Kea DHCPv6 options (Services > Kea DHCP > Kea DHCPv6 > Options). Reference them from `opnsense_kea_dhcpv6_subnet` (`options`) by ID.",
 		Version:             1,
 
 		Attributes: map[string]schema.Attribute{

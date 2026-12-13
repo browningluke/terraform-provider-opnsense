@@ -48,7 +48,7 @@ func (d *dhcpv4SubnetDataSource) Configure(ctx context.Context, req datasource.C
 }
 
 func (d *dhcpv4SubnetDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
-	var data *dhcpv4SubnetResourceModel
+	var data *dhcpv4SubnetModel
 
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {

@@ -36,7 +36,7 @@ type dhcpv4OptionResourceModel struct {
 
 func dhcpv4OptionResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Custom Kea DHCPv4 options (Services > Kea DHCP > Kea DHCPv4 > Options). Subnets and reservations can reference them by ID once they support it.",
+		MarkdownDescription: "Custom Kea DHCPv4 options (Services > Kea DHCP > Kea DHCPv4 > Options). Reference them from `opnsense_kea_dhcpv4_subnet` (`options`) by ID.",
 		Version:             1,
 
 		Attributes: map[string]schema.Attribute{

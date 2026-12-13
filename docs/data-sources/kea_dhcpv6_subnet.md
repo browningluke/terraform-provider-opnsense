@@ -27,10 +27,16 @@ data "opnsense_kea_dhcpv6_subnet" "example" {
 ### Read-Only
 
 - `allocator` (String) Address allocator in use.
+- `auto_collect` (Boolean) Whether option data is updated automatically from the interface settings.
 - `description` (String) Optional description.
 - `dns_servers` (Set of String) DNS servers offered.
 - `domain_search` (Set of String) Domain search list.
+- `dynamic_prefix` (Boolean) Whether the subnet and pools are generated from the interface's identity association prefix.
 - `interface` (String) Interface to listen on.
+- `options` (Set of String) Set of custom DHCPv6 option IDs offered to the clients of this subnet.
 - `pd_allocator` (String) Prefix delegation allocator in use.
 - `pools` (Set of String) Set of address pools.
-- `subnet` (String) IPv6 Subnet.
+- `subnet` (String) IPv6 Subnet (empty when `dynamic_prefix` is enabled).
+- `subnet_id` (Number) ID used to identify this subnet and its leases.
+- `v6_dnr` (String) DNR (Discovery of Network-designated Resolvers) option.
+- `valid_lifetime` (Number) Valid lifetime of the leases in seconds (`-1` uses the server-wide value).

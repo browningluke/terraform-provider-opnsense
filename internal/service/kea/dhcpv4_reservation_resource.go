@@ -8,6 +8,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -92,6 +93,11 @@ func (r *dhcpv4ReservationResource) Create(ctx context.Context, req resource.Cre
 	}
 
 	data.Id = types.StringValue(id)
+	if err := r.resolveUnknown(ctx, data); err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read reservation after create, got error: %s", err))
+		return
+	}
 	tflog.Trace(ctx, "created a resource")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -150,6 +156,11 @@ func (r *dhcpv4ReservationResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
+	if err := r.resolveUnknown(ctx, data); err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read reservation after update, got error: %s", err))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -171,4 +182,22 @@ func (r *dhcpv4ReservationResource) Delete(ctx context.Context, req resource.Del
 
 func (r *dhcpv4ReservationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// resolveUnknown fills attributes the plan left unknown from OPNsense.
+func (r *dhcpv4ReservationResource) resolveUnknown(ctx context.Context, data *dhcpv4ReservationResourceModel) error {
+	if !tools.HasUnknown(data) {
+		return nil
+	}
+	reservation, err := r.client.Kea().GetReservationV4(ctx, data.Id.ValueString())
+	if err != nil {
+		return err
+	}
+	remote, err := convertDhcpv4ReservationStructToSchema(reservation)
+	if err != nil {
+		return err
+	}
+	remote.Id = data.Id
+	tools.ResolveUnknown(data, remote)
+	return nil
 }

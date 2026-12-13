@@ -2,12 +2,12 @@
 page_title: "opnsense_kea_dhcpv4_option Resource - terraform-provider-opnsense"
 subcategory: Kea
 description: |-
-  Custom Kea DHCPv4 options (Services > Kea DHCP > Kea DHCPv4 > Options). Subnets and reservations can reference them by ID once they support it.
+  Custom Kea DHCPv4 options (Services > Kea DHCP > Kea DHCPv4 > Options). Reference them from opnsense_kea_dhcpv4_subnet (options) by ID.
 ---
 
 # opnsense_kea_dhcpv4_option (Resource)
 
-Custom Kea DHCPv4 options (Services > Kea DHCP > Kea DHCPv4 > Options). Subnets and reservations can reference them by ID once they support it.
+Custom Kea DHCPv4 options (Services > Kea DHCP > Kea DHCPv4 > Options). Reference them from `opnsense_kea_dhcpv4_subnet` (`options`) by ID.
 
 ## Example Usage
 
@@ -18,6 +18,12 @@ resource "opnsense_kea_dhcpv4_option" "unifi" {
   encoding    = "hex"
   data        = "0104c0a8010a" # sub-option 1, length 4, 192.168.1.10
   description = "Unifi controller"
+}
+
+resource "opnsense_kea_dhcpv4_subnet" "management" {
+  subnet      = "192.168.1.0/24"
+  options     = [opnsense_kea_dhcpv4_option.unifi.id]
+  description = "Management"
 }
 ```
 

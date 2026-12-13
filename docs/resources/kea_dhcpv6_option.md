@@ -2,22 +2,29 @@
 page_title: "opnsense_kea_dhcpv6_option Resource - terraform-provider-opnsense"
 subcategory: Kea
 description: |-
-  Custom Kea DHCPv6 options (Services > Kea DHCP > Kea DHCPv6 > Options). Subnets and reservations can reference them by ID once they support it.
+  Custom Kea DHCPv6 options (Services > Kea DHCP > Kea DHCPv6 > Options). Reference them from opnsense_kea_dhcpv6_subnet (options) by ID.
 ---
 
 # opnsense_kea_dhcpv6_option (Resource)
 
-Custom Kea DHCPv6 options (Services > Kea DHCP > Kea DHCPv6 > Options). Subnets and reservations can reference them by ID once they support it.
+Custom Kea DHCPv6 options (Services > Kea DHCP > Kea DHCPv6 > Options). Reference them from `opnsense_kea_dhcpv6_subnet` (`options`) by ID.
 
 ## Example Usage
 
 ```terraform
-# Option 23 (DNS recursive name servers).
+# Option 23 (DNS recursive name servers) for one subnet.
 resource "opnsense_kea_dhcpv6_option" "dns" {
   code        = 23
   encoding    = "ipv6-address"
   data        = "2001:db8::53"
   description = "Internal resolver"
+}
+
+resource "opnsense_kea_dhcpv6_subnet" "lan" {
+  subnet      = "2001:db8:1::/64"
+  interface   = "lan"
+  options     = [opnsense_kea_dhcpv6_option.dns.id]
+  description = "LAN"
 }
 ```
 
