@@ -50,6 +50,7 @@ Read-Only:
 Read-Only:
 
 - `aggressive_nsec` (Boolean) Whether to enable RFC8198-based aggressive use of the DNSSEC-Validated cache. Helps to reduce the query rate towards targets but may lead to false negative responses if there are errors in the zone config.
+- `below_nxdomain` (Boolean) Whether queries for names under a known NXDOMAIN are stopped.
 - `cache` (Attributes) Cache configuration. (see [below for nested schema](#nestedatt--advanced--cache))
 - `discard_timeout` (Number) The wait time in msec where recursion requests are dropped. This is to stop a large number of replies from accumulating. If 'Serve Expired Responses' is enabled this field should be set greater than 'Client Expired Response Timeout', otherwise, these late responses will not update the cache. The value 0 disables it. Default 1900. This setting may increase the "request queue exceeded" counter.
 - `dnssec_stripped` (Boolean) DNSSEC data is required for trust-anchored zones. If such data is absent, the zone becomes bogus. If this is disabled and no DNSSEC data is received, then the zone is made insecure.
@@ -147,6 +148,7 @@ Read-Only:
 - `enable_dns64` (Boolean) When set, Unbound will synthesize AAAA records from A records if no actual AAAA records are present.
 - `enable_dnssec` (Boolean) Whether DNSSEC validation is enabled.
 - `enable_reload_cache_flush` (Boolean) When set, the DNS cache is flushed every time the service is restarted.
+- `enable_statistics` (Boolean) Whether Unbound statistics are enabled.
 - `enable_txt_support` (Boolean) When set, then DNS queries for TXT records will also be registered with the source address of the query.
 - `enable_wpad` (Boolean) When set, Unbound will respond to queries for wpad.yourdomain.tld.
 - `enabled` (Boolean) Whether Unbound DNS resolver is enabled.
