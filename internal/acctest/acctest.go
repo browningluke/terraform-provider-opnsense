@@ -216,7 +216,7 @@ func opnsenseVersion() (string, error) {
 }
 
 // compareVersions compares dotted numeric versions such as "26.1.6" and
-// "26.7", ignoring suffixes like "_1". Missing components count as 0.
+// "26.7", ignoring suffixes like "_1" and "p1". Missing components count as 0.
 func compareVersions(a, b string) int {
 	pa, pb := versionParts(a), versionParts(b)
 	for i := 0; i < len(pa) || i < len(pb); i++ {
@@ -242,6 +242,10 @@ func versionParts(v string) []int {
 	v, _, _ = strings.Cut(v, "-")
 	var out []int
 	for _, s := range strings.Split(v, ".") {
+		// Hotfix releases append a suffix to the last part ("26.7.11p1").
+		if i := strings.IndexFunc(s, func(r rune) bool { return r < '0' || r > '9' }); i >= 0 {
+			s = s[:i]
+		}
 		n, err := strconv.Atoi(s)
 		if err != nil {
 			break
