@@ -10,6 +10,7 @@ import (
 
 func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
+		newSourceNatSettingsResource,
 		newAliasResource,
 		generic.NewSingletonResource(aliasGeoIPSettingsDefinition),
 		newCategoryResource,
@@ -24,6 +25,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 
 func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
+		newSourceNatSettingsDataSource,
 		newAliasDataSource,
 		generic.NewDataSource(aliasGeoIPSettingsDefinition),
 		newCategoryDataSource,
