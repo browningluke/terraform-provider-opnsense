@@ -140,6 +140,10 @@ if d.Enabled == "" {
 
 When `Read` receives a `*errs.NotFoundError`, call `resp.State.RemoveResource(ctx)` and return — do not add an error diagnostic. This lets Terraform detect and recreate deleted-out-of-band resources.
 
+### Import by a natural key
+
+`opnsense_radvd_entry` keeps the UUID as `id`, but its import ID (and the data source lookup) can also be the interface identifier: OPNsense allows one router advertisement entry per interface, so the resource searches the entries for it.
+
 ### Acceptance Test Pattern
 
 ```go
