@@ -47,10 +47,11 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Create(ctx con
 	resp.Diagnostics.AddError(
 		"Cannot Create Singleton Resource",
 		fmt.Sprintf(
-			"This resource manages existing upstream Trust configuration that cannot be created or destroyed.\n\n"+
+			"This resource manages existing %s settings that cannot be created or destroyed.\n\n"+
 				"To manage this resource, you must import it first:\n"+
 				"  terraform import %s.<name> %s\n\n"+
 				"After importing, you can manage the configuration with terraform apply.",
+			r.Definition.ServiceName,
 			buildTerraformTypeName(r.ProviderTypeName, r.Definition),
 			r.buildId(),
 		),
@@ -113,14 +114,13 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Update(ctx con
 	err = r.Definition.Update(ctx, r.Client, r.buildId(), resourceStruct)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to create '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
+			fmt.Sprintf("Unable to update '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
 		return
 	}
 
 	// Optional: 3.a Reconfigure
 	if r.Definition.Reconfigure != nil {
-		_, err = r.Definition.Reconfigure(ctx, r.Client)
-		if err != nil {
+		if err := r.Definition.Reconfigure(ctx, r.Client); err != nil {
 			resp.Diagnostics.AddError("Client Error",
 				fmt.Sprintf("Unable to reconfigure %s settings, got error: %s", r.Definition.ServiceName, err))
 			return
@@ -131,7 +131,7 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Update(ctx con
 	resourceStruct, err = r.Definition.Read(ctx, r.Client, r.buildId())
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to create '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
+			fmt.Sprintf("Unable to read '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
 		return
 	}
 	resourceModel, err := r.Definition.ToModel(resourceStruct)
@@ -156,17 +156,18 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Delete(ctx con
 	}
 
 	tflog.Warn(ctx,
-		"Singleton resource removed from Terraform state. "+
-			"The upstream Trust configuration remains unchanged and will not be deleted.")
+		fmt.Sprintf("Singleton resource removed from Terraform state. "+
+			"The %s settings remain unchanged and will not be deleted.", r.Definition.ServiceName))
 
 	resp.Diagnostics.AddWarning(
 		"Singleton Resource Removed From State Only",
 		fmt.Sprintf(
-			"This resource has been removed from Terraform state, but the upstream "+
-				"Trust configuration has NOT been deleted or modified. The settings "+
-				"remain active in the upstream system.\n\n"+
+			"This resource has been removed from Terraform state, but the %s "+
+				"settings have NOT been deleted or modified. They remain active "+
+				"on the firewall.\n\n"+
 				"To manage this resource again in the future, re-import it:\n"+
 				"  terraform import %s.<name> %s",
+			r.Definition.ServiceName,
 			buildTerraformTypeName(r.ProviderTypeName, r.Definition),
 			r.buildId(),
 		),

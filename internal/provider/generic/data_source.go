@@ -2,13 +2,10 @@ package generic
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 type GenericDataSource[OpnSenseType any, TerraformSchema any] struct {
@@ -43,20 +40,11 @@ func (d *GenericDataSource[OpnSenseType, TerraformSchema]) Read(ctx context.Cont
 		return
 	}
 
+	// A data source that finds nothing is an error, not an empty result.
 	model, err := readResource(ctx, d.Client, d.Definition, data)
 	if err != nil {
-		var notFoundError *errs.NotFoundError
-
-		if errors.As(err, &notFoundError) {
-			tflog.Warn(
-				ctx,
-				fmt.Sprintf("%s %s not present in remote", d.Definition.ServiceName, d.Definition.TypeName),
-			)
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
-		resp.Diagnostics.AddError("Client Error", err.Error())
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read '%s' from '%s', got error: %s", d.Definition.TypeName, d.Definition.ServiceName, err))
 		return
 	}
 

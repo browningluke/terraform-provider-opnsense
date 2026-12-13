@@ -4,13 +4,29 @@ import (
 	"context"
 
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
-	"github.com/browningluke/opnsense-go/pkg/trust"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
+
+// NewResource, NewDataSource and NewSingletonResource return framework
+// factories. Each call builds a new value, as the framework expects: one
+// shared instance would carry the client of whichever provider block
+// configured it last when a configuration uses provider aliases.
+func NewResource[O any, T any](d Definition[O, T]) func() resource.Resource {
+	return func() resource.Resource { return &GenericResource[O, T]{Definition: d} }
+}
+
+func NewDataSource[O any, T any](d Definition[O, T]) func() datasource.DataSource {
+	return func() datasource.DataSource { return &GenericDataSource[O, T]{Definition: d} }
+}
+
+func NewSingletonResource[O any, T any](d Definition[O, T]) func() resource.Resource {
+	return func() resource.Resource { return &GenericSingletonResource[O, T]{Definition: d} }
+}
 
 type Definition[OpnSenseType any, TerraformSchema any] struct {
 	ServiceName string
@@ -38,5 +54,8 @@ type Definition[OpnSenseType any, TerraformSchema any] struct {
 	UpdateHook func(context.Context, opnsense.Client, *TerraformSchema) error
 	DeleteHook func(context.Context, opnsense.Client, *TerraformSchema) error
 
-	Reconfigure func(context.Context, opnsense.Client) (*trust.ActionResult, error)
+	// Reconfigure applies saved settings. Use the client's status-checking
+	// Client().ReconfigureService: generated *Reconfigure calls ignore a
+	// "failed" status.
+	Reconfigure func(context.Context, opnsense.Client) error
 }

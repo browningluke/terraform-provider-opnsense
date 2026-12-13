@@ -161,7 +161,7 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Update(ctx context.Cont
 	err = r.Definition.Update(ctx, r.Client, r.Definition.GetID(data).ValueString(), resourceStruct)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to create '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
+			fmt.Sprintf("Unable to update '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
 		return
 	}
 
