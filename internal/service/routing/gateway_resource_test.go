@@ -96,3 +96,57 @@ resource "opnsense_gateway_group" "test" {
 		},
 	})
 }
+
+// A gateway keeps its interface after the interface is disabled: get_gateway
+// leaves it empty then, and the provider takes it from the search rows. The
+// test framework fails the step if the plan after apply is not empty.
+func TestAccRoutingGatewayResource_disabledInterface(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.MinVersionPreCheck(t, "26.7.7") },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccGatewayDisabledInterfaceConfig(true),
+				Check:  resource.TestCheckResourceAttrPair("opnsense_gateway.vlan", "interface", "opnsense_interfaces_assignment.gw", "id"),
+			},
+			{
+				Config: testAccGatewayDisabledInterfaceConfig(false),
+				Check:  resource.TestCheckResourceAttrPair("opnsense_gateway.vlan", "interface", "opnsense_interfaces_assignment.gw", "id"),
+			},
+			{
+				ResourceName:      "opnsense_gateway.vlan",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func testAccGatewayDisabledInterfaceConfig(enabled bool) string {
+	return fmt.Sprintf(`
+resource "opnsense_interfaces_vlan" "gw" {
+  description = "tfacc gateway"
+  tag         = 3903
+  priority    = 0
+  parent      = "vtnet0"
+  device      = "vlan0.3903"
+}
+
+resource "opnsense_interfaces_assignment" "gw" {
+  device       = opnsense_interfaces_vlan.gw.device
+  description  = "TFACC_GW"
+  enabled      = %t
+  ipv4_type    = "staticv4"
+  ipv4_address = "198.51.100.1/24"
+}
+
+resource "opnsense_gateway" "vlan" {
+  name      = "TFACC_GW_VLAN"
+  interface = opnsense_interfaces_assignment.gw.id
+  gateway   = "198.51.100.254"
+
+  # Created while the interface is enabled; only the interface changes after.
+  depends_on = [opnsense_interfaces_assignment.gw]
+}
+`, enabled)
+}

@@ -3,6 +3,7 @@ package routing
 import (
 	"context"
 
+	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/browningluke/opnsense-go/pkg/routing"
@@ -34,7 +35,21 @@ var gatewayDefinition = generic.Definition[routing.Gateway, gatewayResourceModel
 		if err == nil && g.Name == "" {
 			return nil, errs.ErrNotFound
 		}
-		return g, err
+		if err != nil || g.Interface != "" {
+			return g, err
+		}
+		// get_gateway only offers enabled interfaces as options, so a gateway on a
+		// disabled interface reads back without one; the search rows keep it.
+		search, err := c.Routing().GatewaysSearch(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, row := range search.Rows {
+			if row.Uuid == id {
+				g.Interface = api.SelectedMap(row.Interface)
+			}
+		}
+		return g, nil
 	},
 	Update: func(ctx context.Context, c opnsense.Client, id string, g *routing.Gateway) error {
 		return c.Routing().UpdateGateway(ctx, id, g)
