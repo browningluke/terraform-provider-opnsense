@@ -85,8 +85,9 @@ jobs:
                           "routes", "routing"],
               "other": ["acmeclient", "auth", "caddy", "captiveportal", "core", "cron",
                         "diagnostics", "firewallmap", "haproxy", "hwprobe", "ids",
-                        "mdnsrepeater", "monit", "ntopng", "openvpn", "quagga",
-                        "redis", "syslog", "trafficshaper", "trust", "wireguard"],
+                        "mdnsrepeater", "monit", "nodeexporter", "ntopng", "openvpn",
+                        "quagga", "redis", "syslog", "trafficshaper", "trust",
+                        "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
           EXTRA_OTHER = ["./internal/provider/...", "./internal/tools/...",
