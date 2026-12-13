@@ -84,9 +84,10 @@ jobs:
               "network": ["dhcrelay", "dnsmasq", "dyndns", "interfaces", "kea",
                           "routes", "routing"],
               "other": ["acmeclient", "auth", "caddy", "captiveportal", "core", "cron",
-                        "diagnostics", "firewallmap", "haproxy", "hwprobe", "ids",
-                        "mdnsrepeater", "monit", "ntopng", "openvpn", "quagga",
-                        "redis", "syslog", "trafficshaper", "trust", "wireguard"],
+                        "diagnostics", "firewallmap", "haproxy", "hostdiscovery",
+                        "hwprobe", "ids", "mdnsrepeater", "monit", "ntopng", "openvpn",
+                        "quagga", "redis", "syslog", "trafficshaper", "trust",
+                        "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
           EXTRA_OTHER = ["./internal/provider/...", "./internal/tools/...",
