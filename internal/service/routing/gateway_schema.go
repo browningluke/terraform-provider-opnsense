@@ -91,7 +91,7 @@ func gatewayResourceSchema() schema.Schema {
 				Optional:            true,
 			},
 			"interface": schema.StringAttribute{
-				MarkdownDescription: "Choose which interface this gateway applies to. Use the interface identifier, e.g. `wan`, `lan`, `opt1`.",
+				MarkdownDescription: "Choose which interface this gateway applies to. Use the interface identifier, e.g. `wan`, `lan`, `opt1`. OPNsense only accepts enabled interfaces: a gateway on a disabled interface can be read and imported, but not updated until the interface is enabled.",
 				Required:            true,
 			},
 			"ip_protocol": schema.StringAttribute{
