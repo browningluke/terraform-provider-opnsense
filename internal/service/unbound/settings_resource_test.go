@@ -37,6 +37,8 @@ func TestAccUnboundSettingsResource(t *testing.T) {
 					resource.TestCheckResourceAttr("opnsense_unbound_settings.settings", "id", "unbound_settings"),
 					resource.TestCheckResourceAttr("opnsense_unbound_settings.settings", "general.enabled", "true"),
 					resource.TestCheckResourceAttr("opnsense_unbound_settings.settings", "advanced.hide_identity", "false"),
+					resource.TestCheckResourceAttr("opnsense_unbound_settings.settings", "advanced.below_nxdomain", "true"),
+					resource.TestCheckResourceAttr("opnsense_unbound_settings.settings", "general.enable_statistics", "false"),
 					resource.TestCheckResourceAttr("opnsense_unbound_settings.settings", "advanced.hide_version", "false"),
 					resource.TestCheckResourceAttr("opnsense_unbound_settings.settings", "advanced.logging.log_queries", "false"),
 				),
