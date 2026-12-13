@@ -1,23 +1,24 @@
 package firewall
 
 import (
-	"github.com/browningluke/terraform-provider-opnsense/internal/validators"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"regexp"
 	"sort"
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/firewall"
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
+	"github.com/browningluke/terraform-provider-opnsense/internal/validators"
+	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -223,51 +224,55 @@ func natResourceSchema() schema.Schema {
 				Default:             booldefault.StaticBool(false),
 			},
 			"no_sync": schema.BoolAttribute{
-				MarkdownDescription: "When enabled, this rule is excluded from HA synchronization. Defaults to `false`.",
+				MarkdownDescription: "When enabled, this rule is excluded from HA synchronization. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.",
 				Optional:            true,
 				Computed:            true,
-				Default:             booldefault.StaticBool(false),
+
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"categories": schema.SetAttribute{
-				MarkdownDescription: "For grouping purposes, provide the IDs of multiple categories here to organize items. Defaults to `[]`.",
+				MarkdownDescription: "For grouping purposes, provide the IDs of multiple categories here to organize items. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `[]`.",
 				Optional:            true,
 				Computed:            true,
 				ElementType:         types.StringType,
-				Default:             setdefault.StaticValue(tools.EmptySetValue(types.StringType)),
 				Validators:          []validator.Set{setvalidator.ValueStringsAre(validators.IsUUIDv4())},
+				PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
 			},
 			"pool_options": schema.StringAttribute{
-				MarkdownDescription: "How traffic is distributed when multiple translation addresses are used: `round-robin`, `round-robin sticky-address`, `random`, `random sticky-address`, `source-hash` or `bitmask`. `\"\"` uses the default (round-robin). Defaults to `\"\"`.",
+				MarkdownDescription: "How traffic is distributed when multiple translation addresses are used: `round-robin`, `round-robin sticky-address`, `random`, `random sticky-address`, `source-hash` or `bitmask`. `\"\"` uses the default (round-robin). When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
-				Default:             stringdefault.StaticString(""),
 				Validators: []validator.String{stringvalidator.OneOf("", "round-robin", "round-robin sticky-address",
 					"random", "random sticky-address", "source-hash", "bitmask")},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"pool_options_source_hash_key": schema.StringAttribute{
-				MarkdownDescription: "Key that keeps source hash mappings stable across ruleset reloads (`pool_options = \"source-hash\"`): `0x` followed by 32 hexadecimal digits. Defaults to `\"\"`.",
+				MarkdownDescription: "Key that keeps source hash mappings stable across ruleset reloads (`pool_options = \"source-hash\"`): `0x` followed by 32 hexadecimal digits. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
-				Default:             stringdefault.StaticString(""),
 				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^(0x[0-9a-fA-F]{32})?$`), "must be 0x followed by 32 hexadecimal digits")},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"endpoint_independent": schema.BoolAttribute{
-				MarkdownDescription: "When enabled, \"full-cone\" NAT is used: the NAT address and port are mapped to the same ones based on the UDP source. Defaults to `false`.",
+				MarkdownDescription: "When enabled, \"full-cone\" NAT is used: the NAT address and port are mapped to the same ones based on the UDP source. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.",
 				Optional:            true,
 				Computed:            true,
-				Default:             booldefault.StaticBool(false),
+
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"set_local_tag": schema.StringAttribute{
-				MarkdownDescription: "Tag packets matching this rule with this string, to match them in other NAT or filter rules. Defaults to `\"\"`.",
+				MarkdownDescription: "Tag packets matching this rule with this string, to match them in other NAT or filter rules. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
-				Default:             stringdefault.StaticString(""),
+
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"match_local_tag": schema.StringAttribute{
-				MarkdownDescription: "Only match packets that are already tagged with this string. Defaults to `\"\"`.",
+				MarkdownDescription: "Only match packets that are already tagged with this string. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
-				Default:             stringdefault.StaticString(""),
+
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Optional description here for your reference (not parsed). Must be between 1 and 255 characters, on a single line.",
