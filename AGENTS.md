@@ -136,6 +136,14 @@ if d.Enabled == "" {
 - Resources: append `"Defaults to \`value\`."` to optional/computed attribute descriptions
 - Data sources: **omit** default value notes from descriptions
 
+### Secrets: write-only attributes
+
+Secrets use a write-only attribute (`<name>_wo`, `WriteOnly: true`, `Sensitive: true`, `Optional`) paired with a plain `<name>_wo_version` Int64. `opnsense_bind_settings` (`rndc_secret_wo`) is the reference:
+
+- Read never copies the secret into state; it keeps `*_wo_version` from the prior state (it only exists in Terraform).
+- Update reads the value from `req.Config` (write-only values are not in the plan) and only sends it when `*_wo_version` changed. Otherwise it starts from a fresh GET so the secret on OPNsense is sent back unchanged.
+- `tofu plan -generate-config-out` writes `null # sensitive write-only`, so imports stay clean.
+
 ### `NotFoundError` Handling in Read
 
 When `Read` receives a `*errs.NotFoundError`, call `resp.State.RemoveResource(ctx)` and return — do not add an error diagnostic. This lets Terraform detect and recreate deleted-out-of-band resources.
