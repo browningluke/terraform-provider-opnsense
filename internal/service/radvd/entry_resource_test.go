@@ -9,10 +9,12 @@ import (
 )
 
 // The test VM's wan is often on a real network, so the entry stays disabled:
-// radvd never sends router advertisements during the test.
+// radvd never sends router advertisements during the test. hop_limit and
+// nat64_prefix_lifetime need OPNsense 26.7 and are covered by
+// TestAccRadvdEntryResource_since267.
 func TestAccRadvdEntryResource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.MinVersionPreCheck(t, "26.7") },
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			// Create and Read testing
@@ -60,7 +62,6 @@ func TestAccRadvdEntryResource(t *testing.T) {
   deprecate_prefix      = "off"
   remove_adv_on_exit    = "on"
   link_mtu              = 1400
-  hop_limit             = 32
   rdnss                 = ["2001:db8::53", "2001:db8::54"]
   rdnss_lifetime        = 600
   dnssl                 = ["example.com"]
@@ -68,13 +69,11 @@ func TestAccRadvdEntryResource(t *testing.T) {
   routes                = ["2001:db8:1::/64"]
   route_lifetime        = 1800
   remove_route          = "off"
-  nat64_prefix          = "64:ff9b::/96"
-  nat64_prefix_lifetime = 3600`),
+  nat64_prefix          = "64:ff9b::/96"`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("opnsense_radvd_entry.test", "mode", "assist"),
 					resource.TestCheckResourceAttr("opnsense_radvd_entry.test", "priority", "high"),
 					resource.TestCheckResourceAttr("opnsense_radvd_entry.test", "max_interval", "60"),
-					resource.TestCheckResourceAttr("opnsense_radvd_entry.test", "hop_limit", "32"),
 					resource.TestCheckResourceAttr("opnsense_radvd_entry.test", "rdnss.#", "2"),
 					resource.TestCheckTypeSetElemAttr("opnsense_radvd_entry.test", "rdnss.*", "2001:db8::53"),
 					resource.TestCheckTypeSetElemAttr("opnsense_radvd_entry.test", "routes.*", "2001:db8:1::/64"),
@@ -94,6 +93,31 @@ func TestAccRadvdEntryResource(t *testing.T) {
 				),
 			},
 			// Delete testing automatically occurs in TestCase
+		},
+	})
+}
+
+// TestAccRadvdEntryResource_since267 covers the attributes OPNsense 26.7 added.
+func TestAccRadvdEntryResource_since267(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.MinVersionPreCheck(t, "26.7") },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRadvdEntryConfig(`
+  hop_limit             = 32
+  nat64_prefix          = "64:ff9b::/96"
+  nat64_prefix_lifetime = 3600`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("opnsense_radvd_entry.test", "hop_limit", "32"),
+					resource.TestCheckResourceAttr("opnsense_radvd_entry.test", "nat64_prefix_lifetime", "3600"),
+				),
+			},
+			{
+				ResourceName:      "opnsense_radvd_entry.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
 		},
 	})
 }
