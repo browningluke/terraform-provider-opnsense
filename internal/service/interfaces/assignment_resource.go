@@ -4,14 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"reflect"
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/browningluke/terraform-provider-opnsense/internal/validators"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -174,30 +172,16 @@ func (r *assignmentResource) Update(ctx context.Context, req resource.UpdateRequ
 // attributes that are not configured and have no value in state yet) from
 // OPNsense after a write.
 func (r *assignmentResource) resolveUnknown(ctx context.Context, data *assignmentResourceModel, diags *diag.Diagnostics) bool {
-	plan := reflect.ValueOf(data).Elem()
-	unknown := false
-	for i := range plan.NumField() {
-		if v, ok := plan.Field(i).Interface().(attr.Value); ok && v.IsUnknown() {
-			unknown = true
-			break
-		}
-	}
-	if !unknown {
+	if !tools.HasUnknown(data) {
 		return true
 	}
-
 	remote, err := r.readInto(ctx, data.Id.ValueString())
 	if err != nil {
 		diags.AddError("Client Error",
 			fmt.Sprintf("Unable to read interface assignment after write, got error: %s", err))
 		return false
 	}
-	remoteValue := reflect.ValueOf(remote).Elem()
-	for i := range plan.NumField() {
-		if v, ok := plan.Field(i).Interface().(attr.Value); ok && v.IsUnknown() {
-			plan.Field(i).Set(remoteValue.Field(i))
-		}
-	}
+	tools.ResolveUnknown(data, remote)
 	return true
 }
 
