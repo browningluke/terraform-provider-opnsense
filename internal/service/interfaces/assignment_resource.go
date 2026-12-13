@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/browningluke/terraform-provider-opnsense/internal/validators"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -111,6 +114,9 @@ func (r *assignmentResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	data.Id = types.StringValue(id)
+	if !r.resolveUnknown(ctx, data, &resp.Diagnostics) {
+		return
+	}
 	tflog.Trace(ctx, "created interface assignment")
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -158,7 +164,41 @@ func (r *assignmentResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 
+	if !r.resolveUnknown(ctx, data, &resp.Diagnostics) {
+		return
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// resolveUnknown fills the attributes the plan left unknown (Optional+Computed
+// attributes that are not configured and have no value in state yet) from
+// OPNsense after a write.
+func (r *assignmentResource) resolveUnknown(ctx context.Context, data *assignmentResourceModel, diags *diag.Diagnostics) bool {
+	plan := reflect.ValueOf(data).Elem()
+	unknown := false
+	for i := range plan.NumField() {
+		if v, ok := plan.Field(i).Interface().(attr.Value); ok && v.IsUnknown() {
+			unknown = true
+			break
+		}
+	}
+	if !unknown {
+		return true
+	}
+
+	remote, err := r.readInto(ctx, data.Id.ValueString())
+	if err != nil {
+		diags.AddError("Client Error",
+			fmt.Sprintf("Unable to read interface assignment after write, got error: %s", err))
+		return false
+	}
+	remoteValue := reflect.ValueOf(remote).Elem()
+	for i := range plan.NumField() {
+		if v, ok := plan.Field(i).Interface().(attr.Value); ok && v.IsUnknown() {
+			plan.Field(i).Set(remoteValue.Field(i))
+		}
+	}
+	return true
 }
 
 func (r *assignmentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

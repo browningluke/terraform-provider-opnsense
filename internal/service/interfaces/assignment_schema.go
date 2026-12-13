@@ -11,10 +11,11 @@ import (
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -34,27 +35,70 @@ var assignmentHexIdValidator = stringvalidator.RegexMatches(
 
 var assignmentVlanPriorityValidator = int64validator.Between(-1, 7)
 
+// The attributes below were added after the resource was first released. They
+// are Optional+Computed without a schema default: when unset, the plan keeps the
+// value from state (refreshed from OPNsense), so upgrading the provider never
+// resets settings made in the web UI. A new interface gets the create default.
+const assignmentKeepNote = " When unset, Terraform keeps the value configured in OPNsense; a new interface gets "
+
 func assignmentOptionalBool(description string, def bool) schema.BoolAttribute {
 	defStr := "false"
 	if def {
 		defStr = "true"
 	}
 	return schema.BoolAttribute{
-		MarkdownDescription: description + " Defaults to `" + defStr + "`.",
+		MarkdownDescription: description + assignmentKeepNote + "`" + defStr + "`.",
 		Optional:            true,
 		Computed:            true,
-		Default:             booldefault.StaticBool(def),
+		PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 	}
 }
 
 func assignmentOptionalInt(description string, validators ...validator.Int64) schema.Int64Attribute {
 	return schema.Int64Attribute{
-		MarkdownDescription: description + " Set to `-1` to leave unset. Defaults to `-1`.",
+		MarkdownDescription: description + " Set to `-1` to leave unset." + assignmentKeepNote + "`-1`.",
 		Optional:            true,
 		Computed:            true,
-		Default:             int64default.StaticInt64(-1),
+		PlanModifiers:       []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 		Validators:          validators,
 	}
+}
+
+func assignmentOptionalString(description, def string, validators ...validator.String) schema.StringAttribute {
+	shown := "`\"\"`"
+	if def != "" {
+		shown = "`" + def + "`"
+	}
+	return schema.StringAttribute{
+		MarkdownDescription: description + assignmentKeepNote + shown + ".",
+		Optional:            true,
+		Computed:            true,
+		PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+		Validators:          validators,
+	}
+}
+
+// assignmentBool, assignmentInt and assignmentString convert a planned value,
+// falling back to the create default while it is still unknown.
+func assignmentBool(v types.Bool, def bool) string {
+	if v.IsUnknown() || v.IsNull() {
+		return tools.BoolToString(def)
+	}
+	return tools.BoolToString(v.ValueBool())
+}
+
+func assignmentInt(v types.Int64) string {
+	if v.IsUnknown() || v.IsNull() {
+		return ""
+	}
+	return tools.Int64ToStringNegative(v.ValueInt64())
+}
+
+func assignmentString(v types.String, def string) string {
+	if v.IsUnknown() || v.IsNull() {
+		return def
+	}
+	return v.ValueString()
 }
 
 // assignmentResourceModel describes the resource data model.
@@ -179,55 +223,43 @@ func assignmentResourceSchema() schema.Schema {
 			"track6_interface": optString("This selects the dynamic IPv6 WAN interface to track for configuration. Used when `ipv6_type` is `idassoc6` or `track6`, e.g. `wan`."),
 			"track6_prefix_id": optString("The value in this field is the delegated hexadecimal IPv6 prefix ID. This determines the configurable /64 network ID based on the dynamic IPv6 connection. Give it as a hex value, e.g. `0x1`.",
 				stringvalidator.RegexMatches(hexIdRegex, "must be a hex value like 0x1")),
-			"media":                            optString("Media type (speed and duplex) as `<media>\\t<mediaopt>`, as offered by OPNsense for this device. Leave unset for the default (typically autoselect)."),
+			"media":                            assignmentOptionalString("Media type (speed and duplex) as `<media>\\t<mediaopt>`, as offered by OPNsense for this device. Leave unset for the default (typically autoselect).", ""),
 			"hw_settings_overwrite":            assignmentOptionalBool("When enabled, the global hardware offloading settings are overwritten with the settings of this interface.", false),
 			"disable_checksum_offloading":      assignmentOptionalBool("When enabled, hardware checksum offloading is disabled for this interface (requires `hw_settings_overwrite`).", false),
 			"disable_segmentation_offloading":  assignmentOptionalBool("When enabled, hardware TCP segmentation offloading (TSO) is disabled for this interface (requires `hw_settings_overwrite`).", false),
 			"disable_large_receive_offloading": assignmentOptionalBool("When enabled, hardware large receive offloading (LRO) is disabled for this interface (requires `hw_settings_overwrite`).", false),
-			"disable_vlan_hw_filter": schema.StringAttribute{
-				MarkdownDescription: "VLAN hardware filtering for this interface (requires `hw_settings_overwrite`): `0` enables it, `1` disables it, `2` leaves the driver default. Defaults to `0`.",
-				Optional:            true,
-				Computed:            true,
-				Default:             stringdefault.StaticString("0"),
-				Validators:          []validator.String{stringvalidator.OneOf("0", "1", "2")},
-			},
-			"dhcp_alias_address": optString("Fixed alias IPv4 address used by the DHCP client."),
-			"dhcp_alias_subnet":  assignmentOptionalInt("Fixed alias IPv4 subnet (prefix length) used by the DHCP client.", int64validator.Any(int64validator.OneOf(-1), int64validator.Between(1, 32))),
+			"disable_vlan_hw_filter":           assignmentOptionalString("VLAN hardware filtering for this interface (requires `hw_settings_overwrite`): `0` enables it, `1` disables it, `2` leaves the driver default.", "0", stringvalidator.OneOf("0", "1", "2")),
+			"dhcp_alias_address":               assignmentOptionalString("Fixed alias IPv4 address used by the DHCP client.", ""),
+			"dhcp_alias_subnet":                assignmentOptionalInt("Fixed alias IPv4 subnet (prefix length) used by the DHCP client.", int64validator.Any(int64validator.OneOf(-1), int64validator.Between(1, 32))),
 			"dhcp_reject_from": schema.SetAttribute{
-				MarkdownDescription: "Set of upstream DHCP server IP addresses whose leases are ignored. Defaults to `[]`.",
+				MarkdownDescription: "Set of upstream DHCP server IP addresses whose leases are ignored." + assignmentKeepNote + "`[]`.",
 				Optional:            true,
 				Computed:            true,
 				ElementType:         types.StringType,
-				Default:             setdefault.StaticValue(tools.EmptySetValue(types.StringType)),
+				PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
 			},
 			"dhcp_honour_mtu":      assignmentOptionalBool("When enabled, the MTU supplied by the ISP over DHCP is applied instead of ignored.", false),
 			"dhcp_vlan_priority":   assignmentOptionalInt("VLAN priority (PCP, `0`-`7`) to send DHCPv4 requests with. `-1` disables it.", assignmentVlanPriorityValidator),
-			"dhcp_send_options":    optString("DHCPv4 options to send to the server, one per line."),
-			"dhcp_request_options": optString("DHCPv4 options to request from the server, one per line."),
+			"dhcp_send_options":    assignmentOptionalString("DHCPv4 options to send to the server, one per line.", ""),
+			"dhcp_request_options": assignmentOptionalString("DHCPv4 options to request from the server, one per line.", ""),
 			"dhcp6_vlan_priority":  assignmentOptionalInt("VLAN priority (PCP, `0`-`7`) to send DHCPv6 requests with. `-1` disables it.", assignmentVlanPriorityValidator),
-			"dhcp6_ia_pd_len": schema.StringAttribute{
-				MarkdownDescription: "Delegated prefix length requested from the DHCPv6 server, as the OPNsense option value: `0` = /64, `1` = /63, ... `8` = /56, ... `16` = /48, or `none`. Only stored for `ipv6_type = \"dhcp6\"`. Defaults to `0`.",
-				Optional:            true,
-				Computed:            true,
-				Default:             stringdefault.StaticString("0"),
-				Validators: []validator.String{stringvalidator.OneOf(
-					"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "none")},
-			},
+			"dhcp6_ia_pd_len": assignmentOptionalString("Delegated prefix length requested from the DHCPv6 server, as the OPNsense option value: `0` = /64, `1` = /63, ... `8` = /56, ... `16` = /48, or `none`. Only stored for `ipv6_type = \"dhcp6\"`.", "0", stringvalidator.OneOf(
+				"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "none")),
 			"dhcp6_prefix_only":            assignmentOptionalBool("When enabled, only an IPv6 prefix is requested, not an IPv6 address.", false),
 			"dhcp6_request_dns":            assignmentOptionalBool("Whether to request DNS configuration from the DHCPv6 server. Only stored for `ipv6_type = \"dhcp6\"`.", true),
 			"dhcp6_information_only":       assignmentOptionalBool("When enabled, no IPv6 address is requested, only configuration parameters like DNS.", false),
 			"dhcp6_ia_pd_send_hint":        assignmentOptionalBool("When enabled, an IPv6 prefix hint is sent to indicate the desired prefix size for delegation.", false),
 			"dhcp6_rapid_commit":           assignmentOptionalBool("When enabled, a rapid-commit option is sent in solicit messages and an immediate reply is awaited instead of advertisements.", false),
-			"dhcp6_prefix_id":              optString("Delegated hexadecimal IPv6 prefix ID (e.g. `0x0`). Determines the configurable /64 network ID based on the dynamic IPv6 connection.", assignmentHexIdValidator),
-			"dhcp6_interface_id":           optString("Hexadecimal IPv6 interface ID used for the lower part of the resulting IPv6 address (e.g. `0x1`).", assignmentHexIdValidator),
+			"dhcp6_prefix_id":              assignmentOptionalString("Delegated hexadecimal IPv6 prefix ID (e.g. `0x0`). Determines the configurable /64 network ID based on the dynamic IPv6 connection.", "", assignmentHexIdValidator),
+			"dhcp6_interface_id":           assignmentOptionalString("Hexadecimal IPv6 interface ID used for the lower part of the resulting IPv6 address (e.g. `0x1`).", "", assignmentHexIdValidator),
 			"dhcp6_assoc_pd":               assignmentOptionalInt("Identity association ID (IAID) for the prefix request, if it has to be non-standard.", int64validator.AtLeast(-1)),
-			"dhcp6_send_options":           optString("DHCPv6 options to send to the server, one per line."),
-			"dhcp6_request_options":        optString("DHCPv6 options to request from the server, one per line."),
-			"prefix_6rd":                   optString("6RD IPv6 prefix assigned by your ISP, e.g. `2001:db8::/32`."),
-			"gateway_6rd":                  optString("6RD IPv4 border relay address assigned by your ISP."),
+			"dhcp6_send_options":           assignmentOptionalString("DHCPv6 options to send to the server, one per line.", ""),
+			"dhcp6_request_options":        assignmentOptionalString("DHCPv6 options to request from the server, one per line.", ""),
+			"prefix_6rd":                   assignmentOptionalString("6RD IPv6 prefix assigned by your ISP, e.g. `2001:db8::/32`.", ""),
+			"gateway_6rd":                  assignmentOptionalString("6RD IPv4 border relay address assigned by your ISP.", ""),
 			"prefix_6rd_v4plen":            assignmentOptionalInt("6RD IPv4 prefix length. `0` embeds the entire IPv4 address in the 6RD prefix.", int64validator.Between(-1, 32)),
-			"prefix_6rd_v4addr":            optString("6RD IPv4 prefix address. Optionally overrides the automatic detection."),
-			"track6_interface_id":          optString("Hexadecimal IPv6 interface ID used for the lower part of the resulting IPv6 address (e.g. `0x1`).", assignmentHexIdValidator),
+			"prefix_6rd_v4addr":            assignmentOptionalString("6RD IPv4 prefix address. Optionally overrides the automatic detection.", ""),
+			"track6_interface_id":          assignmentOptionalString("Hexadecimal IPv6 interface ID used for the lower part of the resulting IPv6 address (e.g. `0x1`).", "", assignmentHexIdValidator),
 			"track6_prefix_range":          assignmentOptionalInt("Length of the reserved prefix range for downstream prefix delegation, starting at the prefix ID. When unset, only the given prefix ID is reserved.", int64validator.Any(int64validator.OneOf(-1), int64validator.AtLeast(1))),
 			"track6_assoc_pd":              assignmentOptionalInt("Identity association ID (IAID) for the prefix request, if it has to be non-standard.", int64validator.AtLeast(-1)),
 			"dhcpd6_track6_allow_override": assignmentOptionalBool("When enabled, the DHCPv6 and Router Advertisements services for this interface can be configured manually.", false),
@@ -340,39 +372,39 @@ func convertAssignmentSchemaToStruct(d *assignmentResourceModel) (*interfaces.As
 		DhcpHostname:                  d.DhcpHostname.ValueString(),
 		Track6Interface:               api.SelectedMap(d.Track6Interface.ValueString()),
 		Track6PrefixId:                d.Track6PrefixId.ValueString(),
-		Media:                         api.SelectedMap(d.Media.ValueString()),
-		HwSettingsOverwrite:           tools.BoolToString(d.HwSettingsOverwrite.ValueBool()),
-		DisableChecksumOffloading:     tools.BoolToString(d.DisableChecksumOffloading.ValueBool()),
-		DisableSegmentationOffloading: tools.BoolToString(d.DisableSegmentationOffloading.ValueBool()),
-		DisableLargeReceiveOffloading: tools.BoolToString(d.DisableLargeReceiveOffloading.ValueBool()),
-		DisableVlanHwFilter:           api.SelectedMap(d.DisableVlanHwFilter.ValueString()),
-		AliasAddress:                  d.DhcpAliasAddress.ValueString(),
-		AliasSubnet:                   tools.Int64ToStringNegative(d.DhcpAliasSubnet.ValueInt64()),
+		Media:                         api.SelectedMap(assignmentString(d.Media, "")),
+		HwSettingsOverwrite:           assignmentBool(d.HwSettingsOverwrite, false),
+		DisableChecksumOffloading:     assignmentBool(d.DisableChecksumOffloading, false),
+		DisableSegmentationOffloading: assignmentBool(d.DisableSegmentationOffloading, false),
+		DisableLargeReceiveOffloading: assignmentBool(d.DisableLargeReceiveOffloading, false),
+		DisableVlanHwFilter:           api.SelectedMap(assignmentString(d.DisableVlanHwFilter, "0")),
+		AliasAddress:                  assignmentString(d.DhcpAliasAddress, ""),
+		AliasSubnet:                   assignmentInt(d.DhcpAliasSubnet),
 		DhcpRejectFrom:                api.SelectedMapList(tools.SetToStringSlice(d.DhcpRejectFrom)),
-		DhcpHonourMtu:                 tools.BoolToString(d.DhcpHonourMtu.ValueBool()),
-		DhcpVlanPrio:                  api.SelectedMap(tools.Int64ToStringNegative(d.DhcpVlanPriority.ValueInt64())),
-		DhcpSendOptions:               d.DhcpSendOptions.ValueString(),
-		DhcpRequestOptions:            d.DhcpRequestOptions.ValueString(),
-		Dhcp6VlanPrio:                 api.SelectedMap(tools.Int64ToStringNegative(d.Dhcp6VlanPriority.ValueInt64())),
-		Dhcp6IaPdLen:                  api.SelectedMap(d.Dhcp6IaPdLen.ValueString()),
-		Dhcp6PrefixOnly:               tools.BoolToString(d.Dhcp6PrefixOnly.ValueBool()),
-		Dhcp6RequestDns:               tools.BoolToString(d.Dhcp6RequestDns.ValueBool()),
-		Dhcp6InformationOnly:          tools.BoolToString(d.Dhcp6InformationOnly.ValueBool()),
-		Dhcp6IaPdSendHint:             tools.BoolToString(d.Dhcp6IaPdSendHint.ValueBool()),
-		Dhcp6RapidCommit:              tools.BoolToString(d.Dhcp6RapidCommit.ValueBool()),
-		Dhcp6PrefixId:                 d.Dhcp6PrefixId.ValueString(),
-		Dhcp6Ifid:                     d.Dhcp6InterfaceId.ValueString(),
-		Dhcp6AssocPd:                  tools.Int64ToStringNegative(d.Dhcp6AssocPd.ValueInt64()),
-		Dhcp6SendOptions:              d.Dhcp6SendOptions.ValueString(),
-		Dhcp6RequestOptions:           d.Dhcp6RequestOptions.ValueString(),
-		Prefix6rd:                     d.Prefix6rd.ValueString(),
-		Gateway6rd:                    d.Gateway6rd.ValueString(),
-		Prefix6rdV4Plen:               tools.Int64ToStringNegative(d.Prefix6rdV4Plen.ValueInt64()),
-		Prefix6rdV4Addr:               d.Prefix6rdV4Addr.ValueString(),
-		Track6Ifid:                    d.Track6InterfaceId.ValueString(),
-		Track6PrefixRange:             tools.Int64ToStringNegative(d.Track6PrefixRange.ValueInt64()),
-		Track6AssocPd:                 tools.Int64ToStringNegative(d.Track6AssocPd.ValueInt64()),
-		Dhcpd6Track6AllowOverride:     tools.BoolToString(d.Dhcpd6Track6AllowOverride.ValueBool()),
+		DhcpHonourMtu:                 assignmentBool(d.DhcpHonourMtu, false),
+		DhcpVlanPrio:                  api.SelectedMap(assignmentInt(d.DhcpVlanPriority)),
+		DhcpSendOptions:               assignmentString(d.DhcpSendOptions, ""),
+		DhcpRequestOptions:            assignmentString(d.DhcpRequestOptions, ""),
+		Dhcp6VlanPrio:                 api.SelectedMap(assignmentInt(d.Dhcp6VlanPriority)),
+		Dhcp6IaPdLen:                  api.SelectedMap(assignmentString(d.Dhcp6IaPdLen, "0")),
+		Dhcp6PrefixOnly:               assignmentBool(d.Dhcp6PrefixOnly, false),
+		Dhcp6RequestDns:               assignmentBool(d.Dhcp6RequestDns, true),
+		Dhcp6InformationOnly:          assignmentBool(d.Dhcp6InformationOnly, false),
+		Dhcp6IaPdSendHint:             assignmentBool(d.Dhcp6IaPdSendHint, false),
+		Dhcp6RapidCommit:              assignmentBool(d.Dhcp6RapidCommit, false),
+		Dhcp6PrefixId:                 assignmentString(d.Dhcp6PrefixId, ""),
+		Dhcp6Ifid:                     assignmentString(d.Dhcp6InterfaceId, ""),
+		Dhcp6AssocPd:                  assignmentInt(d.Dhcp6AssocPd),
+		Dhcp6SendOptions:              assignmentString(d.Dhcp6SendOptions, ""),
+		Dhcp6RequestOptions:           assignmentString(d.Dhcp6RequestOptions, ""),
+		Prefix6rd:                     assignmentString(d.Prefix6rd, ""),
+		Gateway6rd:                    assignmentString(d.Gateway6rd, ""),
+		Prefix6rdV4Plen:               assignmentInt(d.Prefix6rdV4Plen),
+		Prefix6rdV4Addr:               assignmentString(d.Prefix6rdV4Addr, ""),
+		Track6Ifid:                    assignmentString(d.Track6InterfaceId, ""),
+		Track6PrefixRange:             assignmentInt(d.Track6PrefixRange),
+		Track6AssocPd:                 assignmentInt(d.Track6AssocPd),
+		Dhcpd6Track6AllowOverride:     assignmentBool(d.Dhcpd6Track6AllowOverride, false),
 	}, nil
 }
 
@@ -398,19 +430,19 @@ func convertAssignmentStructToSchema(d *interfaces.Assignment) (*assignmentResou
 		DhcpHostname:                  tools.StringOrNull(d.DhcpHostname),
 		Track6Interface:               tools.StringOrNull(d.Track6Interface.String()),
 		Track6PrefixId:                tools.StringOrNull(d.Track6PrefixId),
-		Media:                         tools.StringOrNull(d.Media.String()),
+		Media:                         types.StringValue(d.Media.String()),
 		HwSettingsOverwrite:           types.BoolValue(tools.StringToBool(d.HwSettingsOverwrite)),
 		DisableChecksumOffloading:     types.BoolValue(tools.StringToBool(d.DisableChecksumOffloading)),
 		DisableSegmentationOffloading: types.BoolValue(tools.StringToBool(d.DisableSegmentationOffloading)),
 		DisableLargeReceiveOffloading: types.BoolValue(tools.StringToBool(d.DisableLargeReceiveOffloading)),
 		DisableVlanHwFilter:           stringOrDefault(d.DisableVlanHwFilter.String(), "0"),
-		DhcpAliasAddress:              tools.StringOrNull(d.AliasAddress),
+		DhcpAliasAddress:              types.StringValue(d.AliasAddress),
 		DhcpAliasSubnet:               types.Int64Value(tools.StringToInt64(d.AliasSubnet)),
 		DhcpRejectFrom:                tools.StringSliceToSet(d.DhcpRejectFrom),
 		DhcpHonourMtu:                 types.BoolValue(tools.StringToBool(d.DhcpHonourMtu)),
 		DhcpVlanPriority:              types.Int64Value(tools.StringToInt64(d.DhcpVlanPrio.String())),
-		DhcpSendOptions:               tools.StringOrNull(d.DhcpSendOptions),
-		DhcpRequestOptions:            tools.StringOrNull(d.DhcpRequestOptions),
+		DhcpSendOptions:               types.StringValue(d.DhcpSendOptions),
+		DhcpRequestOptions:            types.StringValue(d.DhcpRequestOptions),
 		Dhcp6VlanPriority:             types.Int64Value(tools.StringToInt64(d.Dhcp6VlanPrio.String())),
 		Dhcp6IaPdLen:                  stringOrDefault(d.Dhcp6IaPdLen.String(), "0"),
 		Dhcp6PrefixOnly:               types.BoolValue(tools.StringToBool(d.Dhcp6PrefixOnly)),
@@ -418,16 +450,16 @@ func convertAssignmentStructToSchema(d *interfaces.Assignment) (*assignmentResou
 		Dhcp6InformationOnly:          types.BoolValue(tools.StringToBool(d.Dhcp6InformationOnly)),
 		Dhcp6IaPdSendHint:             types.BoolValue(tools.StringToBool(d.Dhcp6IaPdSendHint)),
 		Dhcp6RapidCommit:              types.BoolValue(tools.StringToBool(d.Dhcp6RapidCommit)),
-		Dhcp6PrefixId:                 tools.StringOrNull(d.Dhcp6PrefixId),
-		Dhcp6InterfaceId:              tools.StringOrNull(d.Dhcp6Ifid),
+		Dhcp6PrefixId:                 types.StringValue(d.Dhcp6PrefixId),
+		Dhcp6InterfaceId:              types.StringValue(d.Dhcp6Ifid),
 		Dhcp6AssocPd:                  types.Int64Value(tools.StringToInt64(d.Dhcp6AssocPd)),
-		Dhcp6SendOptions:              tools.StringOrNull(d.Dhcp6SendOptions),
-		Dhcp6RequestOptions:           tools.StringOrNull(d.Dhcp6RequestOptions),
-		Prefix6rd:                     tools.StringOrNull(d.Prefix6rd),
-		Gateway6rd:                    tools.StringOrNull(d.Gateway6rd),
+		Dhcp6SendOptions:              types.StringValue(d.Dhcp6SendOptions),
+		Dhcp6RequestOptions:           types.StringValue(d.Dhcp6RequestOptions),
+		Prefix6rd:                     types.StringValue(d.Prefix6rd),
+		Gateway6rd:                    types.StringValue(d.Gateway6rd),
 		Prefix6rdV4Plen:               types.Int64Value(tools.StringToInt64(d.Prefix6rdV4Plen)),
-		Prefix6rdV4Addr:               tools.StringOrNull(d.Prefix6rdV4Addr),
-		Track6InterfaceId:             tools.StringOrNull(d.Track6Ifid),
+		Prefix6rdV4Addr:               types.StringValue(d.Prefix6rdV4Addr),
+		Track6InterfaceId:             types.StringValue(d.Track6Ifid),
 		Track6PrefixRange:             types.Int64Value(tools.StringToInt64(d.Track6PrefixRange)),
 		Track6AssocPd:                 types.Int64Value(tools.StringToInt64(d.Track6AssocPd)),
 		Dhcpd6Track6AllowOverride:     types.BoolValue(tools.StringToBool(d.Dhcpd6Track6AllowOverride)),
