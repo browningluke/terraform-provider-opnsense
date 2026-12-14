@@ -493,9 +493,9 @@ apiData.Timeout = tools.Int64ToStringNegative(data.Timeout.ValueInt64())
 
 We'd rather merge a few changes we can support for years than a lot of code nobody fully understands. Before opening a PR:
 
-- **Keep it small.** One resource, one fix or one refactor. If the hand-written part (not counting generated docs) runs past a few hundred lines, split it, or open an issue to work out how.
+- **Keep it small.** One resource, one fix or one refactor. If the hand-written part (not counting generated docs) runs past a few hundred lines, split it, or open an issue to work out how. The exception is a PR that adds a whole OPNsense controller at once (for example every ACME client resource), so its resources stay consistent with each other. That works when the opnsense-go side is already merged and released, and each resource is its own commit so it can be reviewed one at a time.
 - **Talk about new patterns first.** New shared helpers, changes to how resources are built, or edits to `AGENTS.md` go in an issue or their own PR before any feature depends on them. [#190](https://github.com/browningluke/terraform-provider-opnsense/pull/190) is a good example: it asked for feedback on the approach before converting anything.
-- **Use what's already here.** Follow an existing resource of the same kind instead of adding another way to do the same thing.
+- **Use what's already here.** Follow an existing resource of the same kind instead of adding another way to do the same thing. New CRUD resources and data sources should use `internal/provider/generic` (the cron service shows how).
 - **Make the description match the code.** Say what changed, why, which OPNsense version you tested on, and what you didn't test.
 - **One stack at a time.** If PRs depend on each other, open the next one after the previous one merges, or mark it as a draft.
 - **You own what you submit.** AI tools are fine, but read every line, run the acceptance tests yourself, and be ready to explain any choice in review. Say in the PR if a tool wrote a large part of it.
