@@ -35,6 +35,7 @@ Describe how you tested your changes:
 ## Environment
 - **OPNsense version tested**:
 - **Terraform version**:
+- **AI tools used** (and for which parts):
 
 ## Checklist
 - [ ] Code follows project style guidelines
@@ -42,3 +43,5 @@ Describe how you tested your changes:
 - [ ] Code has been formatted (`make fmt`)
 - [ ] Supporting code has been merged and _released_ in [browningluke/opnsense-go](https://github.com/browningluke/opnsense-go)
 - [ ] Tests pass locally & in test workflow
+- [ ] I've read every line of this change and can explain it
+- [ ] The description matches the code
