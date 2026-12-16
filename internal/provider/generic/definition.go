@@ -49,6 +49,10 @@ type Definition[OpnSenseType any, TerraformSchema any] struct {
 	UpgradeState     func(context.Context) map[int64]resource.StateUpgrader
 	ImportState      func(context.Context, resource.ImportStateRequest, *resource.ImportStateResponse)
 
+	// MergeWriteOnly copies values the API does not return (passwords,
+	// keys, fields left unmanaged) from prior into the model read back.
+	MergeWriteOnly func(prior, read *TerraformSchema)
+
 	CreateHook func(context.Context, opnsense.Client, *TerraformSchema, string) error
 	ReadHook   func(context.Context, opnsense.Client, *TerraformSchema) error
 	UpdateHook func(context.Context, opnsense.Client, *TerraformSchema) error

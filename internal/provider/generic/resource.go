@@ -68,14 +68,10 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Create(ctx context.Cont
 			// Tag new resource with ID from OPNsense
 			r.Definition.SetID(data, types.StringValue(id))
 
-			// Read back so state captures API-normalised values (defaults,
-			// sorting, trimming); fall back to plan-only state if the
-			// read-back fails so the upstream resource isn't orphaned.
-			if readStruct, readErr := r.Definition.Read(ctx, r.Client, id); readErr == nil {
-				if readModel, convErr := r.Definition.ToModel(readStruct); convErr == nil {
-					r.Definition.SetID(readModel, r.Definition.GetID(data))
-					data = readModel
-				}
+			// Created, but a later step (such as reconfigure) failed: keep it
+			// in state so it is not orphaned, read back when possible.
+			if model, readErr := r.readBack(ctx, data); readErr == nil {
+				data = model
 			}
 
 			// Save data into Terraform state
@@ -91,16 +87,22 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Create(ctx context.Cont
 
 	if r.Definition.CreateHook != nil {
 		if err := r.Definition.CreateHook(ctx, r.Client, data, id); err != nil {
+			resp.Diagnostics.Append(resp.State.Set(ctx, &data)...) // keep the created object in state
 			resp.Diagnostics.AddError("Create Hook Error", err.Error())
 			return
 		}
 	}
 
-	// Write logs using the tflog package
-	tflog.Trace(ctx, "created a resource")
+	model, err := r.readBack(ctx, data)
+	if err != nil {
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Created '%s' in '%s' but could not read it back, got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
+		return
+	}
 
-	// Save data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	tflog.Trace(ctx, "created a resource")
+	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
 func (r *GenericResource[OpnSenseType, TerraformSchema]) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -112,7 +114,7 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Read(ctx context.Contex
 		return
 	}
 
-	model, err := readResource(ctx, r.Client, r.Definition, data)
+	model, err := r.readBack(ctx, data)
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 
@@ -172,8 +174,14 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Update(ctx context.Cont
 		}
 	}
 
-	// Save updated data into Terraform state
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	model, err := r.readBack(ctx, data)
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Updated '%s' in '%s' but could not read it back, got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
 func (r *GenericResource[OpnSenseType, TerraformSchema]) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -230,4 +238,18 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) UpgradeState(ctx contex
 		return nil
 	}
 	return r.Definition.UpgradeState(ctx)
+}
+
+// readBack reads the object so state holds what OPNsense stored (defaults,
+// normalised values), then lets MergeWriteOnly restore values the API never
+// returns from prior (the plan after a write, the state on refresh).
+func (r *GenericResource[OpnSenseType, TerraformSchema]) readBack(ctx context.Context, prior *TerraformSchema) (*TerraformSchema, error) {
+	model, err := readResource(ctx, r.Client, r.Definition, prior)
+	if err != nil {
+		return nil, err
+	}
+	if r.Definition.MergeWriteOnly != nil {
+		r.Definition.MergeWriteOnly(prior, model)
+	}
+	return model, nil
 }
