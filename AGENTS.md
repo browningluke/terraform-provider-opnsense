@@ -140,6 +140,16 @@ if d.Enabled == "" {
 
 When `Read` receives a `*errs.NotFoundError`, call `resp.State.RemoveResource(ctx)` and return — do not add an error diagnostic. This lets Terraform detect and recreate deleted-out-of-band resources.
 
+### Plugin-backed Services
+
+Services provided by an OPNsense plugin (`os-*` package):
+
+1. The CI image ships no plugins, so these tests skip in CI. Run them against an instance with the plugin installed and give the results in the PR.
+2. Use `acctest.PluginPreCheck(t, "os-<plugin>", "/api/<module>/<controller>/get")` as the test `PreCheck`. It skips the test when that endpoint returns 404, which is what OPNsense does when the plugin is missing.
+3. Say "Requires the `os-<plugin>` plugin." in the resource and data source `MarkdownDescription`.
+
+`internal/service/mdnsrepeater` is the reference example. Older plugin services predate this: `quagga` (os-frr) has no acceptance tests, and `haproxy` (os-haproxy) skips unless `OPNSENSE_TEST_HAPROXY=1`.
+
 ### Acceptance Test Pattern
 
 ```go
@@ -158,15 +168,13 @@ func TestAccResourceName(t *testing.T) {
 
 Each test must cover Create, Read, Update, Delete (automatic), and ImportState.
 
-### Plugin Services
-
-The CI image has no plugins installed. Acceptance tests for a plugin skip unless an opt-in variable says the plugin is present on the test instance, e.g. `OPNSENSE_TEST_HAPROXY=1` for `internal/service/haproxy` (`os-haproxy`).
+### HAProxy
 
 A HAProxy frontend is split across two resources that write disjoint keys, relying on OPNsense's `set*` endpoints applying only the posted keys: `opnsense_haproxy_frontend` (opnsense-go `haproxy.Frontend`, no `linkedActions`) and `opnsense_haproxy_frontend_rules` (`haproxy.FrontendActions`, only `linkedActions`, also usable on a frontend created outside Terraform). Keep `linkedActions` out of `haproxy.Frontend`, otherwise the two resources reset each other; `TestAccHAProxyFrontend` fails if they do. The rule list uses `api.SelectedMapListOrdered`, since `SelectedMapList` sorts and loses the evaluation order.
 
 ### Documentation Generation
 
-Docs in `docs/` are auto-generated from schema `MarkdownDescription` fields via `tfplugindocs` (triggered by `//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs` in `main.go`). Always run `make docs` and commit the result after schema changes.
+Docs in `docs/` are auto-generated from schema `MarkdownDescription` fields via `tfplugindocs` (triggered by `//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs` in `main.go`). Always run `make docs` and commit the result after schema changes. New resources and data sources also need a template in `templates/resources/` or `templates/data-sources/`, which sets the docs `subcategory`; copy one from the same service.
 
 ## Keeping This File Up-to-Date
 
