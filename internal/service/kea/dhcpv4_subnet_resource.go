@@ -8,6 +8,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -196,7 +197,7 @@ func (r *dhcpv4SubnetResource) UpgradeState(ctx context.Context) map[int64]resou
 					StaticRoutes:      oldState.StaticRoutes,
 					DomainNameServers: oldState.DomainNameServers,
 					DomainName:        oldState.DomainName,
-					DomainSearch:      oldState.DomainSearch,
+					DomainSearch:      tools.StringSliceToList(tools.SetToStringSlice(oldState.DomainSearch)),
 					NTPServers:        oldState.NTPServers,
 					TimeServers:       oldState.TimeServers,
 					NextServer:        oldState.NextServer,

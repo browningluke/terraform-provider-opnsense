@@ -30,7 +30,7 @@ data "opnsense_kea_dhcpv4_subnet" "example" {
 - `description` (String) Optional description here for your reference (not parsed).
 - `dns_servers` (Set of String) DNS servers to offer to the clients.
 - `domain_name` (String) Domain name to offer to the client.
-- `domain_search` (Set of String) Set of Domain Names to be used by the client to locate not-fully-qualified domain names.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.
 - `match_client_id` (Boolean) Whether to match on client-identifier.
 - `next_server` (String) Next server IP address.
 - `ntp_servers` (Set of String) Set of IP addresses indicating NTP servers available to the client.

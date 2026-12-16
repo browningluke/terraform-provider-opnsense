@@ -29,7 +29,7 @@ data "opnsense_kea_dhcpv6_subnet" "example" {
 - `allocator` (String) Address allocator in use.
 - `description` (String) Optional description.
 - `dns_servers` (Set of String) DNS servers offered.
-- `domain_search` (Set of String) Domain search list.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.
 - `interface` (String) Interface to listen on.
 - `pd_allocator` (String) Prefix delegation allocator in use.
 - `pools` (Set of String) Set of address pools.

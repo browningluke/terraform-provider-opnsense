@@ -35,7 +35,7 @@ data "opnsense_kea_subnet" "example" {
 - `auto_collect` (Boolean) Automatically update option data from the GUI for relevant attributes. When set, values for `routers`, `dns_servers` and `ntp_servers` will be ignored.
 - `description` (String) Optional description here for your reference (not parsed).
 - `dns_servers` (Set of String) DNS servers to offer to the clients.
-- `domain_search` (Set of String) Set of Domain Names to be used by the client to locate not-fully-qualified domain names.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.
 - `match_client_id` (Boolean) By default, KEA uses client-identifiers instead of MAC addresses to locate clients, disabling this option changes back to matching on MAC address which is used by most dhcp implementations. Defaults to `true`.
 - `next_server` (String) Next server IP address.
 - `ntp_servers` (Set of String) Set of IP addresses indicating NTP (RFC 5905) servers available to the client.

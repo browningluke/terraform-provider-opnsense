@@ -81,3 +81,44 @@ resource "opnsense_kea_dhcpv4_subnet" "test" {
 }
 `, subnet, pool, validLifetime, autoCollect, router, dns, description)
 }
+
+// Issue #258: the search list keeps the configured order across unrelated updates, and the
+// data source reads the same order and valid_lifetime as the resource.
+func TestAccKeaDhcpv4SubnetResource_DomainSearchOrder(t *testing.T) {
+	const res, ds = "opnsense_kea_dhcpv4_subnet.test", "data.opnsense_kea_dhcpv4_subnet.test"
+	order := []string{"c.example.org", "a.example.org", "b.example.org"}
+	checks := []resource.TestCheckFunc{
+		resource.TestCheckResourceAttr(res, "domain_search.#", "3"),
+		resource.TestCheckResourceAttrPair(ds, "valid_lifetime", res, "valid_lifetime"),
+		resource.TestCheckResourceAttr(ds, "valid_lifetime", "14400"),
+	}
+	for i, d := range order {
+		checks = append(checks,
+			resource.TestCheckResourceAttr(res, fmt.Sprintf("domain_search.%d", i), d),
+			resource.TestCheckResourceAttr(ds, fmt.Sprintf("domain_search.%d", i), d))
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: testAccDhcpv4SubnetDomainSearchConfig("first"), Check: resource.ComposeAggregateTestCheckFunc(checks...)},
+			{Config: testAccDhcpv4SubnetDomainSearchConfig("second"), Check: resource.ComposeAggregateTestCheckFunc(checks...)},
+			{ResourceName: res, ImportState: true, ImportStateVerify: true},
+		},
+	})
+}
+
+func testAccDhcpv4SubnetDomainSearchConfig(description string) string {
+	return fmt.Sprintf(`
+resource "opnsense_kea_dhcpv4_subnet" "test" {
+  subnet         = "192.0.2.0/24"
+  valid_lifetime = 14400
+  domain_search  = ["c.example.org", "a.example.org", "b.example.org"]
+  description    = %q
+}
+
+data "opnsense_kea_dhcpv4_subnet" "test" {
+  id = opnsense_kea_dhcpv4_subnet.test.id
+}
+`, description)
+}

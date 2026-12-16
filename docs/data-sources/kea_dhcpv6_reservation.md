@@ -27,7 +27,7 @@ data "opnsense_kea_dhcpv6_reservation" "example" {
 ### Read-Only
 
 - `description` (String) Optional description.
-- `domain_search` (Set of String) Domain search list.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.
 - `duid` (String) DHCP Unique Identifier (DUID) of the client.
 - `hostname` (String) Hostname to offer to the client.
 - `ip_address` (String) IPv6 address to offer to the client.
