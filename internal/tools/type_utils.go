@@ -137,3 +137,26 @@ func SetToStringSlice(set types.Set) []string {
 	set.ElementsAs(context.Background(), &list, false)
 	return list
 }
+
+func EmptyListValue(t attr.Type) types.List {
+	lv, _ := types.ListValue(t, []attr.Value{})
+	return lv
+}
+
+// StringSliceToList keeps the order of s, unlike StringSliceToSet, and skips OPNsense's empty placeholder.
+func StringSliceToList(s []string) basetypes.ListValue {
+	list := []attr.Value{}
+	for _, i := range s {
+		if i != "" {
+			list = append(list, basetypes.NewStringValue(i))
+		}
+	}
+	lv, _ := types.ListValue(types.StringType, list)
+	return lv
+}
+
+func ListToStringSlice(list types.List) []string {
+	var out []string
+	list.ElementsAs(context.Background(), &out, false)
+	return out
+}

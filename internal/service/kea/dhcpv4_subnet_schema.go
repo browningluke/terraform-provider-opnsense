@@ -11,6 +11,7 @@ import (
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -35,7 +36,7 @@ type dhcpv4SubnetResourceModel struct {
 
 	DomainNameServers types.Set    `tfsdk:"dns_servers"`
 	DomainName        types.String `tfsdk:"domain_name"`
-	DomainSearch      types.Set    `tfsdk:"domain_search"`
+	DomainSearch      types.List   `tfsdk:"domain_search"`
 
 	NTPServers  types.Set `tfsdk:"ntp_servers"`
 	TimeServers types.Set `tfsdk:"time_servers"`
@@ -129,12 +130,12 @@ func dhcpv4SubnetResourceSchema() schema.Schema {
 				Computed:            true,
 				Default:             stringdefault.StaticString(""),
 			},
-			"domain_search": schema.SetAttribute{
-				MarkdownDescription: "Set of Domain Names to be used by the client to locate not-fully-qualified domain names. Defaults to `[]`.",
+			"domain_search": schema.ListAttribute{
+				MarkdownDescription: "Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.",
 				Optional:            true,
 				Computed:            true,
 				ElementType:         types.StringType,
-				Default:             setdefault.StaticValue(tools.EmptySetValue(types.StringType)),
+				Default:             listdefault.StaticValue(tools.EmptyListValue(types.StringType)),
 			},
 			"ntp_servers": schema.SetAttribute{
 				MarkdownDescription: "Set of IP addresses indicating NTP (RFC 5905) servers available to the client. Defaults to `[]`.",
@@ -245,8 +246,8 @@ func dhcpv4SubnetDataSourceSchema() dschema.Schema {
 				MarkdownDescription: "Domain name to offer to the client.",
 				Computed:            true,
 			},
-			"domain_search": dschema.SetAttribute{
-				MarkdownDescription: "Set of Domain Names to be used by the client to locate not-fully-qualified domain names.",
+			"domain_search": dschema.ListAttribute{
+				MarkdownDescription: "Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.",
 				Computed:            true,
 				ElementType:         types.StringType,
 			},
@@ -304,7 +305,7 @@ func convertDhcpv4SubnetSchemaToStruct(d *dhcpv4SubnetResourceModel) (*kea.Subne
 		OptionDataAutoCollect: tools.BoolToString(d.AutoCollect.ValueBool()),
 		OptionData: kea.OptionDataV4{
 			DomainNameServers: tools.SetToStringSlice(d.DomainNameServers),
-			DomainSearch:      tools.SetToStringSlice(d.DomainSearch),
+			DomainSearch:      tools.ListToStringSlice(d.DomainSearch),
 			Routers:           tools.SetToStringSlice(d.Routers),
 			StaticRoutes:      strings.Join(routePieceList, ";"),
 			DomainName:        d.DomainName.ValueString(),
@@ -327,7 +328,7 @@ func convertDhcpv4SubnetStructToSchema(d *kea.SubnetV4) (*dhcpv4SubnetResourceMo
 		Routers:           tools.StringSliceToSet(d.OptionData.Routers),
 		DomainNameServers: tools.StringSliceToSet(d.OptionData.DomainNameServers),
 		DomainName:        types.StringValue(d.OptionData.DomainName),
-		DomainSearch:      tools.StringSliceToSet(d.OptionData.DomainSearch),
+		DomainSearch:      tools.StringSliceToList(d.OptionData.DomainSearch),
 		NTPServers:        tools.StringSliceToSet(d.OptionData.NtpServers),
 		TimeServers:       tools.StringSliceToSet(d.OptionData.TimeServers),
 		NextServer:        types.StringValue(d.NextServer),

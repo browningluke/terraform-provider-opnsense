@@ -45,7 +45,7 @@ resource "opnsense_kea_dhcpv6_subnet" "lan" {
 ### Optional
 
 - `description` (String) Optional description.
-- `domain_search` (Set of String) Domain search list. Defaults to `[]`.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.
 - `hostname` (String) Hostname to offer to the client. Defaults to `""`.
 
 ### Read-Only

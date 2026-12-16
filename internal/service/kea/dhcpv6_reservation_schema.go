@@ -6,8 +6,8 @@ import (
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -20,7 +20,7 @@ type dhcpv6ReservationResourceModel struct {
 	IpAddress    types.String `tfsdk:"ip_address"`
 	DUID         types.String `tfsdk:"duid"`
 	Hostname     types.String `tfsdk:"hostname"`
-	DomainSearch types.Set    `tfsdk:"domain_search"`
+	DomainSearch types.List   `tfsdk:"domain_search"`
 
 	Description types.String `tfsdk:"description"`
 
@@ -50,12 +50,12 @@ func dhcpv6ReservationResourceSchema() schema.Schema {
 				Computed:            true,
 				Default:             stringdefault.StaticString(""),
 			},
-			"domain_search": schema.SetAttribute{
-				MarkdownDescription: "Domain search list. Defaults to `[]`.",
+			"domain_search": schema.ListAttribute{
+				MarkdownDescription: "Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.",
 				Optional:            true,
 				Computed:            true,
 				ElementType:         types.StringType,
-				Default:             setdefault.StaticValue(tools.EmptySetValue(types.StringType)),
+				Default:             listdefault.StaticValue(tools.EmptyListValue(types.StringType)),
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Optional description.",
@@ -99,8 +99,8 @@ func dhcpv6ReservationDataSourceSchema() dschema.Schema {
 				MarkdownDescription: "Hostname to offer to the client.",
 				Computed:            true,
 			},
-			"domain_search": dschema.SetAttribute{
-				MarkdownDescription: "Domain search list.",
+			"domain_search": dschema.ListAttribute{
+				MarkdownDescription: "Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.",
 				Computed:            true,
 				ElementType:         types.StringType,
 			},
@@ -118,7 +118,7 @@ func convertDhcpv6ReservationSchemaToStruct(d *dhcpv6ReservationResourceModel) (
 		IpAddress:    d.IpAddress.ValueString(),
 		DUID:         d.DUID.ValueString(),
 		Hostname:     d.Hostname.ValueString(),
-		DomainSearch: tools.SetToStringSlice(d.DomainSearch),
+		DomainSearch: tools.ListToStringSlice(d.DomainSearch),
 		Description:  d.Description.ValueString(),
 	}, nil
 }
@@ -129,7 +129,7 @@ func convertDhcpv6ReservationStructToSchema(d *kea.ReservationV6) (*dhcpv6Reserv
 		IpAddress:    types.StringValue(d.IpAddress),
 		DUID:         types.StringValue(d.DUID),
 		Hostname:     types.StringValue(d.Hostname),
-		DomainSearch: tools.StringSliceToSet(d.DomainSearch),
+		DomainSearch: tools.StringSliceToList(d.DomainSearch),
 		Description:  types.StringValue(d.Description),
 	}, nil
 }

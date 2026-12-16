@@ -58,7 +58,7 @@ resource "opnsense_kea_dhcpv6_subnet" "example" {
 - `allocator` (String) Address allocator to use. Defaults to `""`.
 - `description` (String) Optional description.
 - `dns_servers` (Set of String) DNS servers to offer. Defaults to `[]`.
-- `domain_search` (Set of String) Domain search list. Defaults to `[]`.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.
 - `interface` (String) Interface to listen on. Defaults to `""`.
 - `pd_allocator` (String) Prefix delegation allocator. Defaults to `""`.
 - `pools` (Set of String) Set of address pools (e.g. `"2001:db8::100 - 2001:db8::200"`). Defaults to `[]`.
