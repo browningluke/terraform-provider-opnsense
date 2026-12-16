@@ -142,9 +142,9 @@ When `Read` receives a `*errs.NotFoundError`, call `resp.State.RemoveResource(ct
 
 ### Plugin-backed Services
 
-Services provided by an OPNsense plugin (`os-*` package) need that plugin in the CI image:
+Services provided by an OPNsense plugin (`os-*` package):
 
-1. Add the package to `scripts/opnsense-plugins.txt`. The image build installs it via `scripts/install-plugins.py`, after the core upgrade (OPNsense refuses plugin installs on an outdated core). Editing either file invalidates the cached image.
+1. The CI image ships no plugins, so these tests skip in CI. Run them against an instance with the plugin installed and give the results in the PR.
 2. Use `acctest.PluginPreCheck(t, "os-<plugin>", "/api/<module>/<controller>/get")` as the test `PreCheck`. It skips the test when that endpoint returns 404, which is what OPNsense does when the plugin is missing.
 3. Say "Requires the `os-<plugin>` plugin." in the resource and data source `MarkdownDescription`.
 
