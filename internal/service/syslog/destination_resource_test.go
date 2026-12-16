@@ -2,6 +2,7 @@ package syslog_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
@@ -66,4 +67,22 @@ data "opnsense_syslog_destination" "test" {
   id = opnsense_syslog_destination.test.id
 }
 `, transport, port, levels, programs, rfc)
+}
+
+// A missing destination is an error for the data source, not an empty result.
+func TestAccSyslogDestinationDataSource_NotFound(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+data "opnsense_syslog_destination" "test" {
+  id = "00000000-0000-0000-0000-000000000000"
+}
+`,
+				ExpectError: regexp.MustCompile(`(?i)unable to read|not found`),
+			},
+		},
+	})
 }
