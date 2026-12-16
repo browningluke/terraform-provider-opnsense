@@ -14,6 +14,8 @@ func TestCompareVersions(t *testing.T) {
 		{"26.7_1", "26.7", 0},
 		{"27.1", "26.7", 1},
 		{"25.7.11_2", "26.1", -1},
+		{"26.7.11p1", "26.7.7", 1},
+		{"26.7.6p2", "26.7.7", -1},
 	}
 	for _, c := range cases {
 		if got := compareVersions(c.a, c.b); got != c.want {
