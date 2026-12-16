@@ -26,8 +26,38 @@ data "opnsense_kea_dhcpv4_reservation" "example" {
 
 ### Read-Only
 
+- `classless_static_routes` (Attributes Set) Classless static routes (option 121) offered to the client. (see [below for nested schema](#nestedatt--classless_static_routes))
+- `client_id` (String) Client identifier of the client.
 - `description` (String) Optional description here for your reference (not parsed).
+- `dns_servers` (Set of String) DNS servers offered to the client.
+- `domain_name` (String) Domain name offered to the client.
+- `domain_search` (Set of String) Domain search list offered to the client.
 - `hostname` (String) Hostname to offer to the client.
 - `ip_address` (String) IP address to offer to the client.
 - `mac_address` (String) MAC/Ether address of the client in question.
+- `next_server` (String) Next server IP address.
+- `ntp_servers` (Set of String) NTP servers offered to the client.
+- `options` (Set of String) Set of custom option IDs offered to this client.
+- `routers` (Set of String) Default gateways offered to the client.
+- `static_routes` (Attributes Set) Static routes offered to the client. (see [below for nested schema](#nestedatt--static_routes))
 - `subnet_id` (String) Subnet ID the reservation belongs to.
+- `tftp_bootfile` (String) Boot filename to request.
+- `tftp_server` (String) TFTP server address or FQDN.
+- `time_servers` (Set of String) RFC 868 time servers offered to the client.
+
+<a id="nestedatt--classless_static_routes"></a>
+### Nested Schema for `classless_static_routes`
+
+Read-Only:
+
+- `destination_network` (String) Destination network.
+- `router_ip` (String) Gateway IP for the route.
+
+
+<a id="nestedatt--static_routes"></a>
+### Nested Schema for `static_routes`
+
+Read-Only:
+
+- `destination_ip` (String) Destination IP address for the route.
+- `router_ip` (String) Gateway IP for the route.

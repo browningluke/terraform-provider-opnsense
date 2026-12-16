@@ -88,25 +88,45 @@ resource "opnsense_kea_dhcpv4_subnet" "example" {
 
 ### Optional
 
+- `allocator` (String) Allocator method to use when offering leases to clients: `iterative`, `random` or `flq` (free lease queue). Set to `""` to use the Kea default. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
 - `auto_collect` (Boolean) Automatically update option data from the GUI for relevant attributes. When set, values for `routers`, `dns_servers` and `ntp_servers` will be ignored. Defaults to `true`.
+- `classless_static_routes` (Attributes Set) Classless static routes (option 121) that the client should install in its routing cache. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `[]`. (see [below for nested schema](#nestedatt--classless_static_routes))
 - `description` (String) Optional description here for your reference (not parsed).
 - `dns_servers` (Set of String) DNS servers to offer to the clients. Defaults to `[]`.
 - `domain_name` (String) Domain name to offer to the client, set to this firewall's domain name when left empty. Defaults to `""`.
 - `domain_search` (Set of String) Set of Domain Names to be used by the client to locate not-fully-qualified domain names. Defaults to `[]`.
+- `interface` (String) Interface identifier to bind this subnet to. Subnets on the same interface are grouped into a shared network. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
 - `match_client_id` (Boolean) By default, KEA uses client-identifiers instead of MAC addresses to locate clients, disabling this option changes back to matching on MAC address which is used by most dhcp implementations. Defaults to `true`.
+- `match_code` (Number) Only clients sending this DHCP option code with matching `match_data` may use this subnet. Set to `-1` to allow clients regardless of their options. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `-1`.
+- `match_data` (String) Data to match against the option given by `match_code`. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `match_encoding` (String) Encoding used to evaluate the match condition (same values as `opnsense_kea_dhcpv4_option.encoding`). When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
 - `next_server` (String) Next server IP address. Defaults to `""`.
 - `ntp_servers` (Set of String) Set of IP addresses indicating NTP (RFC 5905) servers available to the client. Defaults to `[]`.
+- `options` (Set of String) Set of custom option IDs (`opnsense_kea_dhcpv4_option`) to offer to the clients of this subnet. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `[]`.
+- `ping_check` (Boolean) When enabled, the DHCP server pings an address to make sure it is not in use before allocating it to a host. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `false`.
 - `pools` (Set of String) Set of pools in range or subnet format (e.g. `"192.168.0.100 - 192.168.0.200"` , `"192.0.2.64/26"`). Defaults to `[]`.
 - `routers` (Set of String) Default gateways to offer to the clients. Defaults to `[]`.
 - `static_routes` (Attributes Set) Static routes that the client should install in its routing cache. Defaults to `[]`. (see [below for nested schema](#nestedatt--static_routes))
+- `subnet_id` (Number) ID used to identify this subnet and its leases in the running configuration. Assigned by OPNsense when not set.
 - `tftp_bootfile` (String) Boot filename to request. Defaults to `""`.
 - `tftp_server` (String) TFTP server address or fqdn. Defaults to `""`.
 - `time_servers` (Set of String) Set of RFC 868 time servers available to the client. Defaults to `[]`.
+- `v4_dnr` (String) DNR (Discovery of Network-designated Resolvers) option, see the Kea documentation for option `v4-dnr`. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `""`.
+- `v6_only_preferred` (Number) Number of seconds for which IPv6-only capable clients should disable DHCPv4 (option 108), at least 300. Set to `-1` to not send the option. When unset, Terraform keeps the value configured in OPNsense; a new subnet gets `-1`.
 - `valid_lifetime` (Number) Valid lifetime for leases in this subnet, in seconds. When omitted, the global Kea DHCPv4 valid lifetime is inherited.
 
 ### Read-Only
 
 - `id` (String) UUID of the subnet.
+
+<a id="nestedatt--classless_static_routes"></a>
+### Nested Schema for `classless_static_routes`
+
+Required:
+
+- `destination_network` (String) Destination network in CIDR notation, e.g. `10.10.0.0/16`.
+- `router_ip` (String) Gateway IP for the route.
+
 
 <a id="nestedatt--static_routes"></a>
 ### Nested Schema for `static_routes`

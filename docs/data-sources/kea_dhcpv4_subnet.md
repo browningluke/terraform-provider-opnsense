@@ -26,22 +26,42 @@ data "opnsense_kea_dhcpv4_subnet" "example" {
 
 ### Read-Only
 
+- `allocator` (String) Allocator method used when offering leases to clients (`""` for the Kea default).
 - `auto_collect` (Boolean) Automatically update option data from the GUI for relevant attributes.
+- `classless_static_routes` (Attributes Set) Classless static routes (option 121) offered to the clients. (see [below for nested schema](#nestedatt--classless_static_routes))
 - `description` (String) Optional description here for your reference (not parsed).
 - `dns_servers` (Set of String) DNS servers to offer to the clients.
 - `domain_name` (String) Domain name to offer to the client.
 - `domain_search` (Set of String) Set of Domain Names to be used by the client to locate not-fully-qualified domain names.
+- `interface` (String) Interface identifier the subnet is bound to.
 - `match_client_id` (Boolean) Whether to match on client-identifier.
+- `match_code` (Number) DHCP option code clients must send to use this subnet (`-1` when unset).
+- `match_data` (String) Data matched against the option given by `match_code`.
+- `match_encoding` (String) Encoding used to evaluate the match condition.
 - `next_server` (String) Next server IP address.
 - `ntp_servers` (Set of String) Set of IP addresses indicating NTP servers available to the client.
+- `options` (Set of String) Set of custom option IDs offered to the clients of this subnet.
+- `ping_check` (Boolean) Whether the DHCP server pings an address before allocating it.
 - `pools` (Set of String) Set of pools in range or subnet format.
 - `routers` (Set of String) Default gateways to offer to the clients.
 - `static_routes` (Attributes Set) Static routes that the client should install in its routing cache. (see [below for nested schema](#nestedatt--static_routes))
 - `subnet` (String) Subnet in use (e.g. `"192.0.2.64/26"`).
+- `subnet_id` (Number) ID used to identify this subnet and its leases.
 - `tftp_bootfile` (String) Boot filename to request.
 - `tftp_server` (String) TFTP server address or fqdn.
 - `time_servers` (Set of String) Set of RFC 868 time servers available to the client.
+- `v4_dnr` (String) DNR (Discovery of Network-designated Resolvers) option.
+- `v6_only_preferred` (Number) Seconds for which IPv6-only capable clients disable DHCPv4 (`-1` when unset).
 - `valid_lifetime` (Number) Valid lifetime for leases in this subnet, in seconds.
+
+<a id="nestedatt--classless_static_routes"></a>
+### Nested Schema for `classless_static_routes`
+
+Read-Only:
+
+- `destination_network` (String) Destination network.
+- `router_ip` (String) Gateway IP for the route.
+
 
 <a id="nestedatt--static_routes"></a>
 ### Nested Schema for `static_routes`
