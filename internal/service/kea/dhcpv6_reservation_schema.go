@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -19,8 +20,12 @@ type dhcpv6ReservationResourceModel struct {
 
 	IpAddress    types.String `tfsdk:"ip_address"`
 	DUID         types.String `tfsdk:"duid"`
+	HwAddress    types.String `tfsdk:"hw_address"`
+	Prefix       types.String `tfsdk:"prefix"`
 	Hostname     types.String `tfsdk:"hostname"`
 	DomainSearch types.Set    `tfsdk:"domain_search"`
+
+	Options types.Set `tfsdk:"options"`
 
 	Description types.String `tfsdk:"description"`
 
@@ -56,6 +61,28 @@ func dhcpv6ReservationResourceSchema() schema.Schema {
 				Computed:            true,
 				ElementType:         types.StringType,
 				Default:             setdefault.StaticValue(tools.EmptySetValue(types.StringType)),
+			},
+			"options": schema.SetAttribute{
+				MarkdownDescription: "Set of custom option IDs (`opnsense_kea_dhcpv6_option`) to offer to this client. When unset, Terraform keeps the value configured in OPNsense; a new reservation gets `[]`.",
+				Optional:            true,
+				Computed:            true,
+				ElementType:         types.StringType,
+
+				PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
+			},
+			"hw_address": schema.StringAttribute{
+				MarkdownDescription: "MAC/Ether address of the client; for IPv6 a DUID is usually used instead. When unset, Terraform keeps the value configured in OPNsense; a new reservation gets `\"\"`.",
+				Optional:            true,
+				Computed:            true,
+
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"prefix": schema.StringAttribute{
+				MarkdownDescription: "Prefix to reserve for prefix delegation, in CIDR notation (e.g. `\"2001:db8:1::/56\"`). Not used for a plain address reservation. When unset, Terraform keeps the value configured in OPNsense; a new reservation gets `\"\"`.",
+				Optional:            true,
+				Computed:            true,
+
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Optional description.",
@@ -104,6 +131,19 @@ func dhcpv6ReservationDataSourceSchema() dschema.Schema {
 				Computed:            true,
 				ElementType:         types.StringType,
 			},
+			"options": dschema.SetAttribute{
+				MarkdownDescription: "Set of custom option IDs offered to this client.",
+				Computed:            true,
+				ElementType:         types.StringType,
+			},
+			"hw_address": dschema.StringAttribute{
+				MarkdownDescription: "MAC/Ether address of the client.",
+				Computed:            true,
+			},
+			"prefix": dschema.StringAttribute{
+				MarkdownDescription: "Prefix reserved for prefix delegation.",
+				Computed:            true,
+			},
 			"description": dschema.StringAttribute{
 				MarkdownDescription: "Optional description.",
 				Computed:            true,
@@ -113,10 +153,18 @@ func dhcpv6ReservationDataSourceSchema() dschema.Schema {
 }
 
 func convertDhcpv6ReservationSchemaToStruct(d *dhcpv6ReservationResourceModel) (*kea.ReservationV6, error) {
+	options := []string{}
+	if !d.Options.IsNull() && !d.Options.IsUnknown() {
+		options = tools.SetToStringSlice(d.Options)
+	}
+
 	return &kea.ReservationV6{
+		Option:       api.SelectedMapList(options),
 		Subnet:       api.SelectedMap(d.SubnetId.ValueString()),
 		IpAddress:    d.IpAddress.ValueString(),
 		DUID:         d.DUID.ValueString(),
+		HwAddress:    d.HwAddress.ValueString(),
+		Prefix:       d.Prefix.ValueString(),
 		Hostname:     d.Hostname.ValueString(),
 		DomainSearch: tools.SetToStringSlice(d.DomainSearch),
 		Description:  d.Description.ValueString(),
@@ -125,9 +173,12 @@ func convertDhcpv6ReservationSchemaToStruct(d *dhcpv6ReservationResourceModel) (
 
 func convertDhcpv6ReservationStructToSchema(d *kea.ReservationV6) (*dhcpv6ReservationResourceModel, error) {
 	return &dhcpv6ReservationResourceModel{
+		Options:      tools.StringSliceToSet(d.Option),
 		SubnetId:     types.StringValue(d.Subnet.String()),
 		IpAddress:    types.StringValue(d.IpAddress),
 		DUID:         types.StringValue(d.DUID),
+		HwAddress:    types.StringValue(d.HwAddress),
+		Prefix:       types.StringValue(d.Prefix),
 		Hostname:     types.StringValue(d.Hostname),
 		DomainSearch: tools.StringSliceToSet(d.DomainSearch),
 		Description:  types.StringValue(d.Description),

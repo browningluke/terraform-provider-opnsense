@@ -7,7 +7,9 @@ import (
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
+	"github.com/browningluke/opnsense-go/pkg/kea"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -62,29 +64,25 @@ func (r *dhcpv4SubnetResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	subnet, err := convertDhcpv4SubnetSchemaToStruct(data)
+	subnet, err := convertDhcpv4SubnetSchemaToStruct(&data.dhcpv4SubnetModel)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to parse subnet, got error: %s", err))
 		return
 	}
+	secret, diags := subnetDdnsSecret(ctx, req.Config, &data.subnetDdnsSecretModel, nil, "")
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	subnet.DdnsDomainKeySecret = secret
 
 	id, err := r.client.Kea().AddSubnetV4(ctx, subnet)
 	if err != nil {
 		if id != "" {
-			data.Id = types.StringValue(id)
-
-			// Read back so state captures API-normalised values (defaults,
-			// sorting, trimming); fall back to plan-only state if the
-			// read-back fails so the upstream resource isn't orphaned.
-			if readStruct, readErr := r.client.Kea().GetSubnetV4(ctx, id); readErr == nil {
-				if readModel, convErr := convertDhcpv4SubnetStructToSchema(readStruct); convErr == nil {
-					readModel.Id = data.Id
-					data = readModel
-				}
-			}
-
-			resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+			// The subnet was created but reconfigure failed; keep it in
+			// state (read back when possible) so it is not orphaned.
+			resp.Diagnostics.Append(r.setStateFromRemote(ctx, &resp.State, id, data)...)
 		}
 
 		resp.Diagnostics.AddError("Client Error",
@@ -92,9 +90,30 @@ func (r *dhcpv4SubnetResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	data.Id = types.StringValue(id)
 	tflog.Trace(ctx, "created a resource")
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Read back so state captures the assigned subnet_id and API-normalised values.
+	resp.Diagnostics.Append(r.setStateFromRemote(ctx, &resp.State, id, data)...)
+}
+
+// setStateFromRemote reads the subnet back and stores it in state, keeping
+// the write-only version from the plan. When the read fails, the planned
+// values are stored instead.
+func (r *dhcpv4SubnetResource) setStateFromRemote(ctx context.Context, state interface {
+	Set(context.Context, interface{}) diag.Diagnostics
+}, id string, planned *dhcpv4SubnetResourceModel) diag.Diagnostics {
+	model := *planned
+	model.Id = types.StringValue(id)
+	if remote, err := r.client.Kea().GetSubnetV4(ctx, id); err == nil {
+		if converted, convErr := convertDhcpv4SubnetStructToSchema(remote); convErr == nil {
+			model.dhcpv4SubnetModel = *converted
+			model.Id = types.StringValue(id)
+		}
+	}
+	if model.SubnetId.IsUnknown() {
+		model.SubnetId = types.Int64Null()
+	}
+	model.DdnsDomainKeySecretWo = types.StringNull()
+	return state.Set(ctx, &model)
 }
 
 func (r *dhcpv4SubnetResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -109,7 +128,7 @@ func (r *dhcpv4SubnetResource) Read(ctx context.Context, req resource.ReadReques
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("subnet not present in remote, removing from state"))
+			tflog.Warn(ctx, "subnet not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -125,33 +144,62 @@ func (r *dhcpv4SubnetResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
-	resModel.Id = data.Id
-	resp.Diagnostics.Append(resp.State.Set(ctx, &resModel)...)
+	model := dhcpv4SubnetResourceModel{dhcpv4SubnetModel: *resModel}
+	model.Id = data.Id
+	// The secret is never read back; its version only exists in Terraform.
+	model.DdnsDomainKeySecretWo = types.StringNull()
+	model.DdnsDomainKeySecretWoVersion = data.DdnsDomainKeySecretWoVersion
+	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
 func (r *dhcpv4SubnetResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *dhcpv4SubnetResourceModel
+	var plan, state *dhcpv4SubnetResourceModel
 
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	res, err := convertDhcpv4SubnetSchemaToStruct(data)
+	res, err := convertDhcpv4SubnetSchemaToStruct(&plan.dhcpv4SubnetModel)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to parse subnet, got error: %s", err))
 		return
 	}
 
-	err = r.client.Kea().UpdateSubnetV4(ctx, data.Id.ValueString(), res)
+	// The TSIG secret is a plain Base64 field: keep the stored one unless
+	// the write-only version changed.
+	current, err := r.client.Kea().GetSubnetV4(ctx, plan.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read subnet before update, got error: %s", err))
+		return
+	}
+	secret, diags := subnetDdnsSecret(ctx, req.Config, &plan.subnetDdnsSecretModel, &state.subnetDdnsSecretModel, current.DdnsDomainKeySecret)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	res.DdnsDomainKeySecret = secret
+	keepSubnetV4Identity(res, current)
+
+	err = r.client.Kea().UpdateSubnetV4(ctx, plan.Id.ValueString(), res)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to update subnet, got error: %s", err))
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	resp.Diagnostics.Append(r.setStateFromRemote(ctx, &resp.State, plan.Id.ValueString(), plan)...)
+}
+
+// keepSubnetV4Identity keeps the current subnet_id when none is planned, so
+// an update never renumbers the subnet (and its leases).
+func keepSubnetV4Identity(dst, current *kea.SubnetV4) {
+	if dst.SubnetId == "" {
+		dst.SubnetId = current.SubnetId
+	}
 }
 
 func (r *dhcpv4SubnetResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -186,25 +234,31 @@ func (r *dhcpv4SubnetResource) UpgradeState(ctx context.Context) map[int64]resou
 					return
 				}
 
-				newState := &dhcpv4SubnetResourceModel{
-					Subnet:            oldState.Subnet,
-					Pools:             oldState.Pools,
-					ValidLifetime:     types.Int64Null(),
-					MatchClientId:     oldState.MatchClientId,
-					AutoCollect:       oldState.AutoCollect,
-					Routers:           oldState.Routers,
-					StaticRoutes:      oldState.StaticRoutes,
-					DomainNameServers: oldState.DomainNameServers,
-					DomainName:        oldState.DomainName,
-					DomainSearch:      oldState.DomainSearch,
-					NTPServers:        oldState.NTPServers,
-					TimeServers:       oldState.TimeServers,
-					NextServer:        oldState.NextServer,
-					TFTPServer:        oldState.TFTPServer,
-					TFTPBootfile:      oldState.TFTPBootfile,
-					Description:       oldState.Description,
-					Id:                oldState.Id,
+				// Start from the defaults of every attribute added since version 0.
+				defaults, err := convertDhcpv4SubnetStructToSchema(&kea.SubnetV4{})
+				if err != nil {
+					resp.Diagnostics.AddError("Unable to upgrade state", err.Error())
+					return
 				}
+				m := *defaults
+				m.Subnet = oldState.Subnet
+				m.Pools = oldState.Pools
+				m.ValidLifetime = types.Int64Null()
+				m.MatchClientId = oldState.MatchClientId
+				m.AutoCollect = oldState.AutoCollect
+				m.Routers = oldState.Routers
+				m.StaticRoutes = oldState.StaticRoutes
+				m.DomainNameServers = oldState.DomainNameServers
+				m.DomainName = oldState.DomainName
+				m.DomainSearch = oldState.DomainSearch
+				m.NTPServers = oldState.NTPServers
+				m.TimeServers = oldState.TimeServers
+				m.NextServer = oldState.NextServer
+				m.TFTPServer = oldState.TFTPServer
+				m.TFTPBootfile = oldState.TFTPBootfile
+				m.Description = oldState.Description
+				m.Id = oldState.Id
+				newState := &dhcpv4SubnetResourceModel{dhcpv4SubnetModel: m}
 				resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 			},
 		},

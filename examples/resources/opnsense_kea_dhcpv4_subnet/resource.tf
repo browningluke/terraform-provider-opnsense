@@ -63,3 +63,23 @@ resource "opnsense_kea_dhcpv4_subnet" "example" {
 
   description = "EXAMPLE"
 }
+
+# Dynamic DNS: send forward and reverse updates for leases to BIND,
+# signed with a TSIG key
+resource "opnsense_kea_dhcpv4_subnet" "ddns" {
+  subnet = "192.168.20.0/24"
+  pools  = ["192.168.20.100 - 192.168.20.200"]
+
+  ddns_forward_zone      = "lan.example.com"
+  ddns_reverse_zone      = "20.168.192.in-addr.arpa"
+  ddns_qualifying_suffix = "lan.example.com"
+  ddns_dns_server        = "127.0.0.1"
+  ddns_dns_port          = 53530
+  ddns_domain_key_name   = "rndc-key"
+  # Write-only: bump the version to send a new secret.
+  ddns_domain_key_secret_wo         = var.tsig_secret
+  ddns_domain_key_secret_wo_version = 1
+  ddns_domain_key_algorithm         = "hmac-sha512"
+  ddns_override_client_update       = true
+  ddns_conflict_resolution_mode     = "no-check-with-dhcid"
+}

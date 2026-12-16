@@ -164,6 +164,17 @@ func (r *subnetResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
+	// This deprecated resource does not model the DDNS and custom option
+	// fields. Carry the current upstream values over so an update does not
+	// clear settings configured elsewhere (GUI or opnsense_kea_dhcpv4_subnet).
+	current, err := r.client.Kea().GetSubnetV4(ctx, data.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read subnet before update, got error: %s", err))
+		return
+	}
+	copySubnetV4Unmodelled(res, current)
+
 	// Update res in unbound
 	err = r.client.Kea().UpdateSubnetV4(ctx, data.Id.ValueString(), res)
 	if err != nil {

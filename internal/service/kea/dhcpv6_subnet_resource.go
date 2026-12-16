@@ -7,7 +7,9 @@ import (
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
+	"github.com/browningluke/opnsense-go/pkg/kea"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -61,29 +63,25 @@ func (r *dhcpv6SubnetResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	subnet, err := convertDhcpv6SubnetSchemaToStruct(data)
+	subnet, err := convertDhcpv6SubnetSchemaToStruct(&data.dhcpv6SubnetModel)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to parse subnet, got error: %s", err))
 		return
 	}
+	secret, diags := subnetDdnsSecret(ctx, req.Config, &data.subnetDdnsSecretModel, nil, "")
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	subnet.DdnsDomainKeySecret = secret
 
 	id, err := r.client.Kea().AddSubnetV6(ctx, subnet)
 	if err != nil {
 		if id != "" {
-			data.Id = types.StringValue(id)
-
-			// Read back so state captures API-normalised values (defaults,
-			// sorting, trimming); fall back to plan-only state if the
-			// read-back fails so the upstream resource isn't orphaned.
-			if readStruct, readErr := r.client.Kea().GetSubnetV6(ctx, id); readErr == nil {
-				if readModel, convErr := convertDhcpv6SubnetStructToSchema(readStruct); convErr == nil {
-					readModel.Id = data.Id
-					data = readModel
-				}
-			}
-
-			resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+			// The subnet was created but reconfigure failed; keep it in
+			// state (read back when possible) so it is not orphaned.
+			resp.Diagnostics.Append(r.setStateFromRemote(ctx, &resp.State, id, data)...)
 		}
 
 		resp.Diagnostics.AddError("Client Error",
@@ -91,9 +89,30 @@ func (r *dhcpv6SubnetResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 
-	data.Id = types.StringValue(id)
 	tflog.Trace(ctx, "created a resource")
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Read back so state captures the assigned subnet_id and API-normalised values.
+	resp.Diagnostics.Append(r.setStateFromRemote(ctx, &resp.State, id, data)...)
+}
+
+// setStateFromRemote reads the subnet back and stores it in state, keeping
+// the write-only version from the plan. When the read fails, the planned
+// values are stored instead.
+func (r *dhcpv6SubnetResource) setStateFromRemote(ctx context.Context, state interface {
+	Set(context.Context, interface{}) diag.Diagnostics
+}, id string, planned *dhcpv6SubnetResourceModel) diag.Diagnostics {
+	model := *planned
+	model.Id = types.StringValue(id)
+	if remote, err := r.client.Kea().GetSubnetV6(ctx, id); err == nil {
+		if converted, convErr := convertDhcpv6SubnetStructToSchema(remote); convErr == nil {
+			model.dhcpv6SubnetModel = *converted
+			model.Id = types.StringValue(id)
+		}
+	}
+	if model.SubnetId.IsUnknown() {
+		model.SubnetId = types.Int64Null()
+	}
+	model.DdnsDomainKeySecretWo = types.StringNull()
+	return state.Set(ctx, &model)
 }
 
 func (r *dhcpv6SubnetResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -108,7 +127,7 @@ func (r *dhcpv6SubnetResource) Read(ctx context.Context, req resource.ReadReques
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("subnet not present in remote, removing from state"))
+			tflog.Warn(ctx, "subnet not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -124,33 +143,62 @@ func (r *dhcpv6SubnetResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
-	resModel.Id = data.Id
-	resp.Diagnostics.Append(resp.State.Set(ctx, &resModel)...)
+	model := dhcpv6SubnetResourceModel{dhcpv6SubnetModel: *resModel}
+	model.Id = data.Id
+	// The secret is never read back; its version only exists in Terraform.
+	model.DdnsDomainKeySecretWo = types.StringNull()
+	model.DdnsDomainKeySecretWoVersion = data.DdnsDomainKeySecretWoVersion
+	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
 func (r *dhcpv6SubnetResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *dhcpv6SubnetResourceModel
+	var plan, state *dhcpv6SubnetResourceModel
 
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	res, err := convertDhcpv6SubnetSchemaToStruct(data)
+	res, err := convertDhcpv6SubnetSchemaToStruct(&plan.dhcpv6SubnetModel)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to parse subnet, got error: %s", err))
 		return
 	}
 
-	err = r.client.Kea().UpdateSubnetV6(ctx, data.Id.ValueString(), res)
+	// The TSIG secret is a plain Base64 field: keep the stored one unless
+	// the write-only version changed.
+	current, err := r.client.Kea().GetSubnetV6(ctx, plan.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read subnet before update, got error: %s", err))
+		return
+	}
+	secret, diags := subnetDdnsSecret(ctx, req.Config, &plan.subnetDdnsSecretModel, &state.subnetDdnsSecretModel, current.DdnsDomainKeySecret)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	res.DdnsDomainKeySecret = secret
+	keepSubnetV6Identity(res, current)
+
+	err = r.client.Kea().UpdateSubnetV6(ctx, plan.Id.ValueString(), res)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to update subnet, got error: %s", err))
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	resp.Diagnostics.Append(r.setStateFromRemote(ctx, &resp.State, plan.Id.ValueString(), plan)...)
+}
+
+// keepSubnetV6Identity keeps the current subnet_id when none is planned, so
+// an update never renumbers the subnet (and its leases).
+func keepSubnetV6Identity(dst, current *kea.SubnetV6) {
+	if dst.SubnetId == "" {
+		dst.SubnetId = current.SubnetId
+	}
 }
 
 func (r *dhcpv6SubnetResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
