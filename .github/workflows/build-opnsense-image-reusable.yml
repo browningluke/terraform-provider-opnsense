@@ -42,7 +42,7 @@ jobs:
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
         with:
           path: opnsense-images
-          key: opnsense-image-${{ env.OPNSENSE_SHA1 }}-${{ env.OPNSENSE_TARGET_PATCH }}-${{ hashFiles('scripts/upgrade-opnsense.py') }}
+          key: opnsense-image-${{ env.OPNSENSE_SHA1 }}-${{ env.OPNSENSE_TARGET_PATCH }}-kvm-${{ hashFiles('scripts/upgrade-opnsense.py') }}
       - name: Create opnsense image directory
         if: steps.cache.outputs.cache-hit != 'true'
         run: mkdir -p opnsense-images
@@ -66,11 +66,23 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y qemu-system-x86
+      # Standard Linux runners have /dev/kvm but only root can open it. Without
+      # it qemu falls back to software emulation (-accel tcg), several times slower.
+      - name: Enable KVM
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          if [ -e /dev/kvm ]; then
+            echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+            sudo udevadm control --reload-rules
+            sudo udevadm trigger --name-match=kvm
+          else
+            echo "::warning::/dev/kvm not available; the OPNsense VM runs without hardware acceleration"
+          fi
       - name: Start opnsense VM
         if: steps.cache.outputs.cache-hit != 'true'
         id: start-vm
         run: |
-          qemu-system-x86_64 -m 6144 -smp 2 -hda opnsense-images/opnsense.qcow2 \
+          qemu-system-x86_64 -accel kvm -accel tcg -cpu max -m 6144 -smp 2 -hda opnsense-images/opnsense.qcow2 \
           -netdev user,id=user.0,hostfwd=tcp::${{ env.OPNSENSE_SSH_PORT }}-:22,hostfwd=tcp::${{ env.OPNSENSE_WEB_PORT }}-:443 \
           -device virtio-net,netdev=user.0 \
           -chardev file,path=/tmp/opnsense-console.log,id=qga0 \
@@ -83,7 +95,7 @@ jobs:
           -nographic &
           QEMU_PID="$!"
           echo "qemu-pid=${QEMU_PID}" >> "$GITHUB_OUTPUT"
-          sleep 180 # Wait for the VM to boot
+          sleep 5 # upgrade-opnsense.py waits up to 10 minutes for the guest agent
           [ -d "/proc/${QEMU_PID}" ] || (echo "QEMU process not found" && exit 1)
       - name: Upgrade OPNsense to the latest patch level of its release
         if: steps.cache.outputs.cache-hit != 'true'
