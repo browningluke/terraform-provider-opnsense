@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -62,5 +63,12 @@ func TestTypeName(t *testing.T) {
 	}
 	if got := buildTerraformTypeName("opnsense", Definition[struct{}, testModel]{ServiceName: "route"}); got != "opnsense_route" {
 		t.Errorf("got %q, want opnsense_route", got)
+	}
+}
+
+// The framework only calls ConfigValidators on resources that implement it.
+func TestSingletonRunsConfigValidators(t *testing.T) {
+	if _, ok := NewSingletonResource(Definition[struct{}, testModel]{})().(resource.ResourceWithConfigValidators); !ok {
+		t.Error("GenericSingletonResource does not implement ResourceWithConfigValidators")
 	}
 }

@@ -87,7 +87,7 @@ func TestAccMdnsrepeaterSettingsResource_CreateBlocked(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config:      testAccSettingsConfig(false, `[]`),
-				ExpectError: regexp.MustCompile("Cannot Create Singleton Resource"),
+				ExpectError: regexp.MustCompile("Import Required"),
 			},
 		},
 	})
