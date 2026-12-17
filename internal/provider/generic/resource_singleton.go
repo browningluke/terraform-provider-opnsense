@@ -181,3 +181,10 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) ImportState(ct
 
 	tflog.Info(ctx, fmt.Sprintf("imported %s settings resource", r.Definition.ServiceName), map[string]any{"id": req.ID})
 }
+
+func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) ConfigValidators(ctx context.Context) []resource.ConfigValidator {
+	if r.Definition.ConfigValidators == nil {
+		return nil
+	}
+	return r.Definition.ConfigValidators(ctx)
+}
