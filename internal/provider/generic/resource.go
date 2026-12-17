@@ -70,7 +70,7 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Create(ctx context.Cont
 
 			// Created, but a later step (such as reconfigure) failed: keep it
 			// in state so it is not orphaned, read back when possible.
-			if model, readErr := r.readBack(ctx, data); readErr == nil {
+			if model, readErr := readBack(ctx, r.Client, r.Definition, data); readErr == nil {
 				data = model
 			}
 
@@ -93,7 +93,7 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Create(ctx context.Cont
 		}
 	}
 
-	model, err := r.readBack(ctx, data)
+	model, err := readBack(ctx, r.Client, r.Definition, data)
 	if err != nil {
 		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 		resp.Diagnostics.AddError("Client Error",
@@ -114,7 +114,7 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Read(ctx context.Contex
 		return
 	}
 
-	model, err := r.readBack(ctx, data)
+	model, err := readBack(ctx, r.Client, r.Definition, data)
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 
@@ -174,7 +174,7 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Update(ctx context.Cont
 		}
 	}
 
-	model, err := r.readBack(ctx, data)
+	model, err := readBack(ctx, r.Client, r.Definition, data)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Updated '%s' in '%s' but could not read it back, got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
@@ -238,18 +238,4 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) UpgradeState(ctx contex
 		return nil
 	}
 	return r.Definition.UpgradeState(ctx)
-}
-
-// readBack reads the object so state holds what OPNsense stored (defaults,
-// normalised values), then lets MergeWriteOnly restore values the API never
-// returns from prior (the plan after a write, the state on refresh).
-func (r *GenericResource[OpnSenseType, TerraformSchema]) readBack(ctx context.Context, prior *TerraformSchema) (*TerraformSchema, error) {
-	model, err := readResource(ctx, r.Client, r.Definition, prior)
-	if err != nil {
-		return nil, err
-	}
-	if r.Definition.MergeWriteOnly != nil {
-		r.Definition.MergeWriteOnly(prior, model)
-	}
-	return model, nil
 }

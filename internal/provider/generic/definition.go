@@ -35,6 +35,8 @@ type Definition[OpnSenseType any, TerraformSchema any] struct {
 	ResourceSchema   schema.Schema
 	DataSourceSchema dschema.Schema
 
+	// Singletons: GetID must return the fixed ID and ignore its argument,
+	// which is nil for import hints and empty in a data source config.
 	GetID func(*TerraformSchema) types.String
 	SetID func(*TerraformSchema, types.String)
 

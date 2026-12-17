@@ -59,3 +59,22 @@ func readResource[
 
 	return model, nil
 }
+
+// readBack reads the object so state holds what OPNsense stored (defaults,
+// normalised values), then lets MergeWriteOnly restore values the API never
+// returns from prior (the plan after a write, the state on refresh).
+func readBack[OpnSenseType any, TerraformSchema any](
+	ctx context.Context,
+	client opnsense.Client,
+	definition Definition[OpnSenseType, TerraformSchema],
+	prior *TerraformSchema,
+) (*TerraformSchema, error) {
+	model, err := readResource(ctx, client, definition, prior)
+	if err != nil {
+		return nil, err
+	}
+	if definition.MergeWriteOnly != nil {
+		definition.MergeWriteOnly(prior, model)
+	}
+	return model, nil
+}

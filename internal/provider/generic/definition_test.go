@@ -47,7 +47,7 @@ func TestReadBackMergesWriteOnly(t *testing.T) {
 	}}
 	prior := &secretModel{Id: types.StringValue("uuid"), Name: types.StringValue("as typed"), Password: types.StringValue("s3cret")}
 
-	got, err := r.readBack(context.Background(), prior)
+	got, err := readBack(context.Background(), nil, r.Definition, prior)
 	if err != nil {
 		t.Fatal(err)
 	}
