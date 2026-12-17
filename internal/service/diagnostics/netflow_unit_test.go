@@ -112,7 +112,7 @@ resource "opnsense_diagnostics_netflow" "netflow" {
 			},
 			{
 				Config:      config(`["invalid"]`),
-				ExpectError: regexp.MustCompile("rejected the netflow config"),
+				ExpectError: regexp.MustCompile(`rejected\s+the\s+netflow\s+config`),
 			},
 		},
 	})

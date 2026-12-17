@@ -67,7 +67,7 @@ func TestAccDiagnosticsNetflowResource_CreateBlocked(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config:      `resource "opnsense_diagnostics_netflow" "netflow" {}`,
-				ExpectError: regexp.MustCompile("Cannot Create Singleton Resource"),
+				ExpectError: regexp.MustCompile("Import Required"),
 			},
 		},
 	})

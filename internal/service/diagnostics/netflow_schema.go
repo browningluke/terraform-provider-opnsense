@@ -160,17 +160,17 @@ func convertNetflowSchemaToStruct(d *netflowResourceModel) (*diagnostics.Netflow
 }
 
 // convertNetflowStructToSchema converts upstream API struct to TF schema
-func convertNetflowStructToSchema(netflow *diagnostics.NetflowMonad) (*netflowResourceModel, error) {
+func convertNetflowStructToSchema(netflow *diagnostics.Netflow) (*netflowResourceModel, error) {
 	model := &netflowResourceModel{
-		Enabled:         types.BoolValue(tools.StringToBool(netflow.Netflow.Collect.Enable)),
-		Version:         types.StringValue(netflow.Netflow.Capture.Version.String()),
-		ActiveTimeout:   types.Int64Value(tools.StringToInt64(netflow.Netflow.ActiveTimeout)),
-		InactiveTimeout: types.Int64Value(tools.StringToInt64(netflow.Netflow.InactiveTimeout)),
-		Interfaces:      tools.StringSliceToSet(netflow.Netflow.Capture.Interfaces),
+		Enabled:         types.BoolValue(tools.StringToBool(netflow.Collect.Enable)),
+		Version:         types.StringValue(netflow.Capture.Version.String()),
+		ActiveTimeout:   types.Int64Value(tools.StringToInt64(netflow.ActiveTimeout)),
+		InactiveTimeout: types.Int64Value(tools.StringToInt64(netflow.InactiveTimeout)),
+		Interfaces:      tools.StringSliceToSet(netflow.Capture.Interfaces),
 		EgressOnlyInterfaces: tools.StringSliceToSet(
-			netflow.Netflow.Capture.EgressOnly,
+			netflow.Capture.EgressOnly,
 		),
-		Targets: tools.StringSliceToSet(netflow.Netflow.Capture.Targets),
+		Targets: tools.StringSliceToSet(netflow.Capture.Targets),
 	}
 
 	return model, nil
