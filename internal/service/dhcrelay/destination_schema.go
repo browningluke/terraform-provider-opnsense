@@ -56,5 +56,3 @@ func convertDestinationStructToSchema(d *dhcrelay.Destination) (*destinationReso
 		Servers: tools.StringSliceToSet(d.Server),
 	}, nil
 }
-
-func mergeDestinationWriteOnly(prior, read *destinationResourceModel) {}

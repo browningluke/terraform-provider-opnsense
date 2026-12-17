@@ -100,5 +100,3 @@ func convertRelayStructToSchema(d *dhcrelay.Relay) (*relayResourceModel, error) 
 		CarpDependOn: types.StringValue(d.CarpDependOn.String()),
 	}, nil
 }
-
-func mergeRelayWriteOnly(prior, read *relayResourceModel) {}
