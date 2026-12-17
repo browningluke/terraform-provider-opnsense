@@ -224,5 +224,3 @@ func convertZoneStructToSchema(d *captiveportal.Zone) (*zoneResourceModel, error
 		Description:          types.StringValue(d.Description),
 	}, nil
 }
-
-func mergeZoneWriteOnly(prior, read *zoneResourceModel) {}
