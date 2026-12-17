@@ -3,13 +3,14 @@ package diagnostics
 import (
 	"context"
 
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
-		newNetflowResource,
+		generic.NewSingletonResource(netflowDefinition),
 	}
 }
 
