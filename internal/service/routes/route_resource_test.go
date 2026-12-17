@@ -2,6 +2,7 @@ package routes_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
@@ -101,6 +102,47 @@ func TestAccRouteResource_IPv6(t *testing.T) {
 				ResourceName:      "opnsense_route.test",
 				ImportState:       true,
 				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccRouteDataSource(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccRouteResourceConfigWithDescription(testRouteGateway, "198.51.100.0/24", "tf-acc data source") + `
+data "opnsense_route" "test" {
+  id = opnsense_route.test.id
+}
+`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("data.opnsense_route.test", "id", "opnsense_route.test", "id"),
+					resource.TestCheckResourceAttrPair("data.opnsense_route.test", "enabled", "opnsense_route.test", "enabled"),
+					resource.TestCheckResourceAttrPair("data.opnsense_route.test", "description", "opnsense_route.test", "description"),
+					resource.TestCheckResourceAttrPair("data.opnsense_route.test", "gateway", "opnsense_route.test", "gateway"),
+					resource.TestCheckResourceAttrPair("data.opnsense_route.test", "network", "opnsense_route.test", "network"),
+				),
+			},
+		},
+	})
+}
+
+// A missing route is an error for the data source, not an empty result.
+func TestAccRouteDataSource_NotFound(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+data "opnsense_route" "test" {
+  id = "00000000-0000-0000-0000-000000000000"
+}
+`,
+				ExpectError: regexp.MustCompile(`(?i)unable to read|not found`),
 			},
 		},
 	})
