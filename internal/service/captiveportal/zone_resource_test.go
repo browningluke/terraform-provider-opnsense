@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
@@ -116,4 +117,18 @@ func testAccCheckPortalStatus(want string) resource.TestCheckFunc {
 		}
 		return nil
 	}
+}
+
+// A missing zone is an error for the data source, not an empty result.
+func TestAccCaptiveportalZoneDataSource_NotFound(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      `data "opnsense_captiveportal_zone" "test" { id = "00000000-0000-0000-0000-000000000000" }`,
+				ExpectError: regexp.MustCompile(`(?i)unable\s+to\s+read|not\s+found`),
+			},
+		},
+	})
 }
