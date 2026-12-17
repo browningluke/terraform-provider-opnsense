@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'scripts/upgrade-opnsense.py'
+      - 'scripts/install-plugins.py'
+      - 'scripts/opnsense-plugins.txt'
   schedule:
     - cron: '0 4 */7 * *'
   workflow_dispatch:

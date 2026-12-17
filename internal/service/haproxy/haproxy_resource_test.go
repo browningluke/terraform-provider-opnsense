@@ -13,17 +13,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-// haproxyPreCheck skips unless OPNSENSE_TEST_HAPROXY=1: the os-haproxy plugin is
-// not part of the CI image.
+// haproxyPreCheck skips without TF_ACC, since the tests call it before
+// resource.Test does, and without the os-haproxy plugin.
 func haproxyPreCheck(t *testing.T) {
 	t.Helper()
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("TF_ACC not set")
 	}
-	acctest.AccPreCheck(t)
-	if os.Getenv("OPNSENSE_TEST_HAPROXY") != "1" {
-		t.Skip("OPNSENSE_TEST_HAPROXY=1 required: needs the os-haproxy plugin on the test instance")
-	}
+	acctest.PluginPreCheck(t, "os-haproxy", "/api/haproxy/settings/get")
 }
 
 // testFrontend creates a frontend through the API, standing in for one that is
