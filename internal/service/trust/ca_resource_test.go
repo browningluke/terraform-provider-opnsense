@@ -2,6 +2,7 @@ package trust_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
@@ -93,4 +94,22 @@ resource "opnsense_trust_ca" "test" {
   common_name = %[4]q
 }
 `, description, action, country, commonName)
+}
+
+// A missing ID is an error for the CA and certificate data sources, not an empty result.
+func TestAccTrustDataSources_NotFound(t *testing.T) {
+	for _, typ := range []string{"opnsense_trust_ca", "opnsense_trust_cert"} {
+		t.Run(typ, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { acctest.AccPreCheck(t) },
+				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config:      `data "` + typ + `" "test" { id = "00000000-0000-0000-0000-000000000000" }`,
+						ExpectError: regexp.MustCompile(`(?i)unable\s+to\s+read|not\s+found`),
+					},
+				},
+			})
+		})
+	}
 }

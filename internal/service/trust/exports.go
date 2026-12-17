@@ -3,22 +3,23 @@ package trust
 import (
 	"context"
 
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 func Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
-		newCaResource,
-		newCertResource,
-		newSettingsResource,
+		generic.NewResource(caDefinition),
+		generic.NewResource(certDefinition),
+		generic.NewSingletonResource(settingsDefinition),
 	}
 }
 
 func DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
-		newCaDataSource,
-		newCertDataSource,
-		newSettingsDataSource,
+		generic.NewDataSource(caDefinition),
+		generic.NewDataSource(certDefinition),
+		generic.NewDataSource(settingsDefinition),
 	}
 }
