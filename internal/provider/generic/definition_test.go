@@ -55,3 +55,12 @@ func TestReadBackMergesWriteOnly(t *testing.T) {
 		t.Errorf("readBack = %+v, want id uuid, the API's name and the prior password", got)
 	}
 }
+
+func TestTypeName(t *testing.T) {
+	if got := buildTerraformTypeName("opnsense", Definition[struct{}, testModel]{ServiceName: "cron", TypeName: "job"}); got != "opnsense_cron_job" {
+		t.Errorf("got %q, want opnsense_cron_job", got)
+	}
+	if got := buildTerraformTypeName("opnsense", Definition[struct{}, testModel]{ServiceName: "route"}); got != "opnsense_route" {
+		t.Errorf("got %q, want opnsense_route", got)
+	}
+}

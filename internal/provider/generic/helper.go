@@ -8,7 +8,12 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 )
 
+// buildTerraformTypeName returns <provider>_<service>_<type>, or
+// <provider>_<service> when TypeName is empty (opnsense_route).
 func buildTerraformTypeName[OpnSenseType any, TerraformSchema any](providerTypeName string, definition Definition[OpnSenseType, TerraformSchema]) string {
+	if definition.TypeName == "" {
+		return providerTypeName + "_" + definition.ServiceName
+	}
 	return fmt.Sprintf("%s_%s_%s", providerTypeName, definition.ServiceName, definition.TypeName)
 }
 
