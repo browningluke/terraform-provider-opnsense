@@ -85,3 +85,21 @@ data "opnsense_system_tunable" "test" {
 }
 `, value, description)
 }
+
+// A missing tunable is an error for the data source, not an empty result.
+func TestAccSystemTunableDataSource_NotFound(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+data "opnsense_system_tunable" "test" {
+  id = "00000000-0000-0000-0000-000000000000"
+}
+`,
+				ExpectError: regexp.MustCompile(`(?i)unable\s+to\s+read|not\s+found`),
+			},
+		},
+	})
+}
