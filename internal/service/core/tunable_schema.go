@@ -77,5 +77,3 @@ func convertTunableStructToSchema(d *core.Tunable) (*tunableResourceModel, error
 		Type:         types.StringValue(d.Type),
 	}, nil
 }
-
-func mergeTunableWriteOnly(prior, read *tunableResourceModel) {}
