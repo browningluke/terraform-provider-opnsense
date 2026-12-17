@@ -9,7 +9,6 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
@@ -44,18 +43,11 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Configure(ctx 
 }
 
 func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	resp.Diagnostics.AddError(
-		"Cannot Create Singleton Resource",
-		fmt.Sprintf(
-			"This resource manages existing %s settings that cannot be created or destroyed.\n\n"+
-				"To manage this resource, you must import it first:\n"+
-				"  terraform import %s.<name> %s\n\n"+
-				"After importing, you can manage the configuration with terraform apply.",
-			r.Definition.ServiceName,
-			buildTerraformTypeName(r.ProviderTypeName, r.Definition),
-			r.buildId(),
-		),
-	)
+	typeName := buildTerraformTypeName(r.ProviderTypeName, r.Definition)
+	resp.Diagnostics.AddError("Import Required", fmt.Sprintf(
+		"%s is a singleton that always exists on the firewall. Import it before managing it:\n\n"+
+			"  import {\n    to = %s.<name>\n    id = %q\n  }",
+		typeName, typeName, r.buildId()))
 }
 
 func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -66,7 +58,7 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Read(ctx conte
 		return
 	}
 
-	model, err := readResource(ctx, r.Client, r.Definition, data)
+	model, err := readBack(ctx, r.Client, r.Definition, data)
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 
@@ -128,19 +120,12 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Update(ctx con
 	}
 
 	// 4. Load Settings again
-	resourceStruct, err = r.Definition.Read(ctx, r.Client, r.buildId())
+	resourceModel, err := readBack(ctx, r.Client, r.Definition, data)
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error",
 			fmt.Sprintf("Unable to read '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
 		return
 	}
-	resourceModel, err := r.Definition.ToModel(resourceStruct)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to parse '%s' from '%s', got error: %s", r.Definition.TypeName, r.Definition.ServiceName, err))
-		return
-	}
-	r.Definition.SetID(resourceModel, types.StringValue(r.buildId()))
 
 	tflog.Trace(ctx, fmt.Sprintf("updated %s settings resource", r.Definition.ServiceName))
 
