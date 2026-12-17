@@ -3,20 +3,21 @@ package dhcrelay
 import (
 	"context"
 
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
-		newDestinationResource,
-		newRelayResource,
+		generic.NewResource(destinationDefinition),
+		generic.NewResource(relayDefinition),
 	}
 }
 
 func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
-		newDestinationDataSource,
-		newRelayDataSource,
+		generic.NewDataSource(destinationDefinition),
+		generic.NewDataSource(relayDefinition),
 	}
 }
