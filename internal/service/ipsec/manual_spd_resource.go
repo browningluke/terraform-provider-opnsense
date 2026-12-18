@@ -2,186 +2,37 @@ package ipsec
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
-	"github.com/browningluke/opnsense-go/pkg/api"
-	"github.com/browningluke/opnsense-go/pkg/errs"
+	"github.com/browningluke/opnsense-go/pkg/ipsec"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
-var _ resource.Resource = &manualSpdResource{}
-var _ resource.ResourceWithConfigure = &manualSpdResource{}
-var _ resource.ResourceWithImportState = &manualSpdResource{}
+// manualSpdDefinition is opnsense_ipsec_manual_spd.
+var manualSpdDefinition = generic.Definition[ipsec.IPsecManualSPD, manualSpdResourceModel]{
+	ServiceName: "ipsec",
+	TypeName:    "manual_spd",
 
-func newManualSpdResource() resource.Resource {
-	return &manualSpdResource{}
-}
+	ResourceSchema:   manualSpdResourceSchema(),
+	DataSourceSchema: manualSpdDataSourceSchema(),
 
-type manualSpdResource struct {
-	client opnsense.Client
-}
+	FromModel: convertManualSpdSchemaToStruct,
+	ToModel:   convertManualSpdStructToSchema,
 
-func (r *manualSpdResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_ipsec_manual_spd"
-}
+	GetID: func(m *manualSpdResourceModel) types.String { return m.Id },
+	SetID: func(m *manualSpdResourceModel, id types.String) { m.Id = id },
 
-func (r *manualSpdResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = manualSpdResourceSchema()
-}
-
-func (r *manualSpdResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if req.ProviderData == nil {
-		return
-	}
-
-	apiClient, ok := req.ProviderData.(*api.Client)
-	if !ok {
-		resp.Diagnostics.AddError(
-			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *opnsense.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
-		)
-		return
-	}
-
-	r.client = opnsense.NewClient(apiClient)
-}
-
-// readBack fetches the object and converts it, keeping write-only values
-// (which the API does not return) from prior.
-func (r *manualSpdResource) readBack(ctx context.Context, id string, prior *manualSpdResourceModel) (*manualSpdResourceModel, error) {
-	obj, err := r.client.Ipsec().GetIPsecManualSPD(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	model, err := convertManualSpdStructToSchema(obj)
-	if err != nil {
-		return nil, err
-	}
-	model.Id = types.StringValue(id)
-	mergeManualSpdWriteOnly(prior, model)
-	return model, nil
-}
-
-func (r *manualSpdResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var data *manualSpdResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	obj, err := convertManualSpdSchemaToStruct(data)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to parse IPsec manual SPD entry, got error: %s", err))
-		return
-	}
-
-	id, err := r.client.Ipsec().AddIPsecManualSPD(ctx, obj)
-	if err != nil {
-		if id != "" {
-			// Created, but a later step (such as reconfigure) failed: keep it
-			// in state so it is not orphaned.
-			data.Id = types.StringValue(id)
-			if model, readErr := r.readBack(ctx, id, data); readErr == nil {
-				data = model
-			}
-			resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		}
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to create IPsec manual SPD entry, got error: %s", err))
-		return
-	}
-
-	model, err := r.readBack(ctx, id, data)
-	if err != nil {
-		data.Id = types.StringValue(id)
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Created IPsec manual SPD entry %s but could not read it back, got error: %s", id, err))
-		return
-	}
-
-	tflog.Trace(ctx, "created a resource")
-	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
-}
-
-func (r *manualSpdResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var data *manualSpdResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	model, err := r.readBack(ctx, data.Id.ValueString(), data)
-	if err != nil {
-		var notFoundError *errs.NotFoundError
-		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, "IPsec manual SPD entry not present in remote, removing from state")
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to read IPsec manual SPD entry, got error: %s", err))
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
-}
-
-func (r *manualSpdResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *manualSpdResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	obj, err := convertManualSpdSchemaToStruct(data)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to parse IPsec manual SPD entry, got error: %s", err))
-		return
-	}
-
-	if err := r.client.Ipsec().UpdateIPsecManualSPD(ctx, data.Id.ValueString(), obj); err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to update IPsec manual SPD entry, got error: %s", err))
-		return
-	}
-
-	model, err := r.readBack(ctx, data.Id.ValueString(), data)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Updated IPsec manual SPD entry but could not read it back, got error: %s", err))
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
-}
-
-func (r *manualSpdResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var data *manualSpdResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if err := r.client.Ipsec().DeleteIPsecManualSPD(ctx, data.Id.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to delete IPsec manual SPD entry, got error: %s", err))
-		return
-	}
-}
-
-func (r *manualSpdResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	Create: func(ctx context.Context, c opnsense.Client, v *ipsec.IPsecManualSPD) (string, error) {
+		return c.Ipsec().AddIPsecManualSPD(ctx, v)
+	},
+	Read: func(ctx context.Context, c opnsense.Client, id string) (*ipsec.IPsecManualSPD, error) {
+		return c.Ipsec().GetIPsecManualSPD(ctx, id)
+	},
+	Update: func(ctx context.Context, c opnsense.Client, id string, v *ipsec.IPsecManualSPD) error {
+		return c.Ipsec().UpdateIPsecManualSPD(ctx, id, v)
+	},
+	Delete: func(ctx context.Context, c opnsense.Client, id string) error {
+		return c.Ipsec().DeleteIPsecManualSPD(ctx, id)
+	},
 }

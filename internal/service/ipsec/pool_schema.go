@@ -78,5 +78,3 @@ func convertPoolStructToSchema(d *ipsec.IPsecPool) (*poolResourceModel, error) {
 		Dns:       tools.StringSliceToSet(d.Dns),
 	}, nil
 }
-
-func mergePoolWriteOnly(prior, read *poolResourceModel) {}
