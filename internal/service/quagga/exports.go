@@ -3,26 +3,27 @@ package quagga
 import (
 	"context"
 
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
-		newBGPASPathResource,
-		newBGPCommunityListResource,
-		newBGPNeighborResource,
-		newBGPPrefixListResource,
-		newBGPRouteMapResource,
+		generic.NewResource(bgpASPathDefinition),
+		generic.NewResource(bgpCommunityListDefinition),
+		generic.NewResource(bgpNeighborDefinition),
+		generic.NewResource(bgpPrefixListDefinition),
+		generic.NewResource(bgpRouteMapDefinition),
 	}
 }
 
 func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
-		newBGPASPathDataSource,
-		newBGPCommunityListDataSource,
-		newBGPNeighborDataSource,
-		newBGPPrefixListDataSource,
-		newBGPRouteMapDataSource,
+		generic.NewDataSource(bgpASPathDefinition),
+		generic.NewDataSource(bgpCommunityListDefinition),
+		generic.NewDataSource(bgpNeighborDefinition),
+		generic.NewDataSource(bgpPrefixListDefinition),
+		generic.NewDataSource(bgpRouteMapDefinition),
 	}
 }
