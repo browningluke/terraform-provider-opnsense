@@ -91,5 +91,3 @@ func convertBootStructToSchema(d *dnsmasq.Boot) (*bootResourceModel, error) {
 		Description:   types.StringValue(d.Description),
 	}, nil
 }
-
-func mergeBootWriteOnly(prior, read *bootResourceModel) {}
