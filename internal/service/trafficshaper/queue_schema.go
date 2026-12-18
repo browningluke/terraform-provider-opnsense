@@ -93,5 +93,3 @@ func convertQueueStructToSchema(d *trafficshaper.Queue) (*queueResourceModel, er
 		Description:    types.StringValue(d.Description),
 	}, nil
 }
-
-func mergeQueueWriteOnly(prior, read *queueResourceModel) {}

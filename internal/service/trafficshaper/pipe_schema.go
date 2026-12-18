@@ -115,5 +115,3 @@ func convertPipeStructToSchema(d *trafficshaper.Pipe) (*pipeResourceModel, error
 		Description:     types.StringValue(d.Description),
 	}, nil
 }
-
-func mergePipeWriteOnly(prior, read *pipeResourceModel) {}

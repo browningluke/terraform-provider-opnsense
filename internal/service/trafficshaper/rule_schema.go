@@ -119,5 +119,3 @@ func convertRuleStructToSchema(d *trafficshaper.Rule) (*ruleResourceModel, error
 		Description:       types.StringValue(d.Description),
 	}, nil
 }
-
-func mergeRuleWriteOnly(prior, read *ruleResourceModel) {}
