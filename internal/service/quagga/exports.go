@@ -10,6 +10,7 @@ import (
 
 func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
+		generic.NewSingletonResource(bgpDefinition),
 		generic.NewResource(bgpASPathDefinition),
 		generic.NewResource(bgpCommunityListDefinition),
 		generic.NewResource(bgpNeighborDefinition),
@@ -20,6 +21,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 
 func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
+		generic.NewDataSource(bgpDefinition),
 		generic.NewDataSource(bgpASPathDefinition),
 		generic.NewDataSource(bgpCommunityListDefinition),
 		generic.NewDataSource(bgpNeighborDefinition),
