@@ -229,3 +229,75 @@ resource "opnsense_auth_user" "test" {
 		},
 	})
 }
+
+// Members and privileges left unset are managed elsewhere (here by the
+// user's group_memberships and opnsense_auth_privilege): updating the group
+// or user must keep them.
+func TestAccAuthResource_UnmanagedKept(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: testAccAuthUnmanagedConfig("first")},
+			{
+				Config: testAccAuthUnmanagedConfig("second"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("opnsense_auth_group.g", "description", "second"),
+					resource.TestCheckResourceAttr("opnsense_auth_user.u", "comment", "second"),
+					resource.TestCheckNoResourceAttr("opnsense_auth_group.g", "members.#"),
+					resource.TestCheckResourceAttrPair("data.opnsense_auth_group.g", "members.0", "opnsense_auth_user.u", "uid"),
+					resource.TestCheckTypeSetElemAttr("data.opnsense_auth_group.g", "privileges.*", "page-diagnostics-arptable"),
+					resource.TestCheckTypeSetElemAttr("data.opnsense_auth_user.u", "privileges.*", "page-diagnostics-arptable"),
+				),
+			},
+		},
+	})
+}
+
+func testAccAuthUnmanagedConfig(text string) string {
+	return fmt.Sprintf(`
+resource "opnsense_auth_group" "g" {
+  name        = "tf-acc-unmanaged"
+  description = %[1]q
+}
+
+resource "opnsense_auth_user" "u" {
+  name              = "tf-acc-unmanaged"
+  comment           = %[1]q
+  group_memberships = [opnsense_auth_group.g.gid]
+}
+
+resource "opnsense_auth_privilege" "p" {
+  privilege = "page-diagnostics-arptable"
+  users     = [opnsense_auth_user.u.id]
+  groups    = [opnsense_auth_group.g.id]
+}
+
+data "opnsense_auth_group" "g" {
+  id         = opnsense_auth_group.g.id
+  depends_on = [opnsense_auth_user.u, opnsense_auth_privilege.p]
+}
+
+data "opnsense_auth_user" "u" {
+  id         = opnsense_auth_user.u.id
+  depends_on = [opnsense_auth_privilege.p]
+}
+`, text)
+}
+
+func TestAccAuthDataSources_NotFound(t *testing.T) {
+	for _, typ := range []string{"opnsense_auth_group", "opnsense_auth_user"} {
+		t.Run(typ, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { acctest.AccPreCheck(t) },
+				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config:      `data "` + typ + `" "test" { id = "00000000-0000-0000-0000-000000000000" }`,
+						ExpectError: regexp.MustCompile(`(?i)unable\s+to\s+read|not\s+found`),
+					},
+				},
+			})
+		})
+	}
+}

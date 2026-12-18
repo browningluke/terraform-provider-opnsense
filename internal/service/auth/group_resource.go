@@ -2,203 +2,54 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
-	"github.com/browningluke/opnsense-go/pkg/api"
-	"github.com/browningluke/opnsense-go/pkg/errs"
+	"github.com/browningluke/opnsense-go/pkg/auth"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
-var _ resource.Resource = &groupResource{}
-var _ resource.ResourceWithConfigure = &groupResource{}
-var _ resource.ResourceWithImportState = &groupResource{}
+// groupDefinition is opnsense_auth_group.
+var groupDefinition = generic.Definition[auth.Group, groupResourceModel]{
+	ServiceName: "auth",
+	TypeName:    "group",
 
-func newGroupResource() resource.Resource {
-	return &groupResource{}
-}
+	ResourceSchema:   groupResourceSchema(),
+	DataSourceSchema: groupDataSourceSchema(),
 
-type groupResource struct {
-	client opnsense.Client
-}
+	FromModel: convertGroupSchemaToStruct,
+	ToModel:   convertGroupStructToSchema,
 
-func (r *groupResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_auth_group"
-}
+	GetID: func(m *groupResourceModel) types.String { return m.Id },
+	SetID: func(m *groupResourceModel, id types.String) { m.Id = id },
 
-func (r *groupResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = groupResourceSchema()
-}
-
-func (r *groupResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if req.ProviderData == nil {
-		return
-	}
-
-	apiClient, ok := req.ProviderData.(*api.Client)
-	if !ok {
-		resp.Diagnostics.AddError(
-			"Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *opnsense.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData),
-		)
-		return
-	}
-
-	r.client = opnsense.NewClient(apiClient)
-}
-
-// readBack fetches the object and converts it, keeping write-only values
-// (which the API does not return) from prior.
-func (r *groupResource) readBack(ctx context.Context, id string, prior *groupResourceModel) (*groupResourceModel, error) {
-	obj, err := r.client.Auth().GetGroup(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-	model, err := convertGroupStructToSchema(obj)
-	if err != nil {
-		return nil, err
-	}
-	model.Id = types.StringValue(id)
-	mergeGroupWriteOnly(prior, model)
-	return model, nil
-}
-
-func (r *groupResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var data *groupResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	obj, err := convertGroupSchemaToStruct(data)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to parse auth group, got error: %s", err))
-		return
-	}
-
-	id, err := r.client.Auth().AddGroup(ctx, obj)
-	if err != nil {
-		if id != "" {
-			// Created, but a later step (such as reconfigure) failed: keep it
-			// in state so it is not orphaned.
-			data.Id = types.StringValue(id)
-			if model, readErr := r.readBack(ctx, id, data); readErr == nil {
-				data = model
+	Create: func(ctx context.Context, c opnsense.Client, v *auth.Group) (string, error) {
+		return c.Auth().AddGroup(ctx, v)
+	},
+	Read: func(ctx context.Context, c opnsense.Client, id string) (*auth.Group, error) {
+		return c.Auth().GetGroup(ctx, id)
+	},
+	Update: func(ctx context.Context, c opnsense.Client, id string, v *auth.Group) error {
+		// Unmanaged lists (nil, see managedList): send what OPNsense has now,
+		// so this update does not undo changes made elsewhere.
+		if v.Member == nil || v.Privilege == nil {
+			current, err := c.Auth().GetGroup(ctx, id)
+			if err != nil {
+				return fmt.Errorf("unable to read group before update: %w", err)
 			}
-			resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+			if v.Member == nil {
+				v.Member = current.Member
+			}
+			if v.Privilege == nil {
+				v.Privilege = current.Privilege
+			}
 		}
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to create auth group, got error: %s", err))
-		return
-	}
+		return c.Auth().UpdateGroup(ctx, id, v)
+	},
+	Delete: func(ctx context.Context, c opnsense.Client, id string) error {
+		return c.Auth().DeleteGroup(ctx, id)
+	},
 
-	model, err := r.readBack(ctx, id, data)
-	if err != nil {
-		data.Id = types.StringValue(id)
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Created auth group %s but could not read it back, got error: %s", id, err))
-		return
-	}
-
-	tflog.Trace(ctx, "created a resource")
-	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
-}
-
-func (r *groupResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var data *groupResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	model, err := r.readBack(ctx, data.Id.ValueString(), data)
-	if err != nil {
-		var notFoundError *errs.NotFoundError
-		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, "auth group not present in remote, removing from state")
-			resp.State.RemoveResource(ctx)
-			return
-		}
-
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to read auth group, got error: %s", err))
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
-}
-
-func (r *groupResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *groupResourceModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	obj, err := convertGroupSchemaToStruct(data)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to parse auth group, got error: %s", err))
-		return
-	}
-
-	// Unmanaged attributes (null in config): send what OPNsense has now, so
-	// this update does not undo changes managed elsewhere.
-	if data.Members.IsNull() || data.Privileges.IsNull() {
-		current, err := r.client.Auth().GetGroup(ctx, data.Id.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error",
-				fmt.Sprintf("Unable to read group before update, got error: %s", err))
-			return
-		}
-		if data.Members.IsNull() {
-			obj.Member = current.Member
-		}
-		if data.Privileges.IsNull() {
-			obj.Privilege = current.Privilege
-		}
-	}
-
-	if err := r.client.Auth().UpdateGroup(ctx, data.Id.ValueString(), obj); err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to update auth group, got error: %s", err))
-		return
-	}
-
-	model, err := r.readBack(ctx, data.Id.ValueString(), data)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Updated auth group but could not read it back, got error: %s", err))
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
-}
-
-func (r *groupResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var data *groupResourceModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if err := r.client.Auth().DeleteGroup(ctx, data.Id.ValueString()); err != nil {
-		resp.Diagnostics.AddError("Client Error",
-			fmt.Sprintf("Unable to delete auth group, got error: %s", err))
-		return
-	}
-}
-
-func (r *groupResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	MergeWriteOnly: mergeGroupWriteOnly,
 }
