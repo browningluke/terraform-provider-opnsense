@@ -4,110 +4,49 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/browningluke/opnsense-go/pkg/api"
+	"github.com/browningluke/opnsense-go/pkg/ipsec"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ resource.Resource = &settingsResource{}
-var _ resource.ResourceWithConfigure = &settingsResource{}
-var _ resource.ResourceWithImportState = &settingsResource{}
+// settingsDefinition is opnsense_ipsec_settings, a singleton: the generic
+// package turns create into an import hint and delete into a state-only removal.
+var settingsDefinition = generic.Definition[ipsec.SettingsGeneral, settingsResourceModel]{
+	ServiceName: "ipsec",
+	TypeName:    "settings",
 
-func newSettingsResource() resource.Resource {
-	return &settingsResource{}
-}
+	ResourceSchema:   settingsResourceSchema(),
+	DataSourceSchema: settingsDataSourceSchema(),
 
-type settingsResource struct {
-	client opnsense.Client
-}
+	FromModel: func(m *settingsResourceModel) (*ipsec.SettingsGeneral, error) {
+		return &convertSettingsSchemaToStruct(m).General, nil
+	},
+	ToModel: func(s *ipsec.SettingsGeneral) (*settingsResourceModel, error) {
+		return convertSettingsStructToSchema(s), nil
+	},
 
-func (r *settingsResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_ipsec_settings"
-}
+	GetID: func(*settingsResourceModel) types.String { return types.StringValue(settingsID) },
+	SetID: func(m *settingsResourceModel, id types.String) { m.Id = id },
 
-func (r *settingsResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
-	resp.Schema = settingsResourceSchema()
-}
-
-func (r *settingsResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if req.ProviderData == nil {
-		return
-	}
-	apiClient, ok := req.ProviderData.(*api.Client)
-	if !ok {
-		resp.Diagnostics.AddError("Unexpected Resource Configure Type",
-			fmt.Sprintf("Expected *api.Client, got: %T. Please report this issue to the provider developers.", req.ProviderData))
-		return
-	}
-	r.client = opnsense.NewClient(apiClient)
-}
-
-func (r *settingsResource) read(ctx context.Context) (*settingsResourceModel, error) {
-	result, err := r.client.Ipsec().SettingsGet(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return convertSettingsStructToSchema(&result.Ipsec.General), nil
-}
-
-func (r *settingsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	resp.Diagnostics.AddError("Import Required",
-		"opnsense_ipsec_settings is a singleton that always exists on the firewall. "+
-			"Import it before managing it:\n\n"+
-			"  import {\n    to = opnsense_ipsec_settings.<name>\n    id = \""+settingsID+"\"\n  }")
-}
-
-func (r *settingsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	model, err := r.read(ctx)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read IPsec settings, got error: %s", err))
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
-}
-
-func (r *settingsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *settingsResourceModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	res, err := r.client.Ipsec().SettingsSet(ctx, convertSettingsSchemaToStruct(data))
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update IPsec settings, got error: %s", err))
-		return
-	}
-	if res != nil && res.Result != "saved" {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update IPsec settings: %+v", res))
-		return
-	}
-	if err := r.client.Ipsec().Client().ReconfigureService(ctx, "/ipsec/service/reconfigure"); err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Saved IPsec settings but reconfigure failed: %s", err))
-		return
-	}
-
-	model, err := r.read(ctx)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read updated IPsec settings, got error: %s", err))
-		return
-	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
-}
-
-// Delete only forgets the settings; it never changes the firewall.
-func (r *settingsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	resp.Diagnostics.AddWarning("Removed From State Only",
-		"opnsense_ipsec_settings was removed from Terraform state. The firewall's IPsec settings were not changed.")
-}
-
-func (r *settingsResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	if req.ID != settingsID {
-		resp.Diagnostics.AddError("Invalid Import ID",
-			fmt.Sprintf("opnsense_ipsec_settings must be imported with ID %q, got %q.", settingsID, req.ID))
-		return
-	}
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(settingsID))...)
+	Read: func(ctx context.Context, c opnsense.Client, _ string) (*ipsec.SettingsGeneral, error) {
+		result, err := c.Ipsec().SettingsGet(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &result.Ipsec.General, nil
+	},
+	Update: func(ctx context.Context, c opnsense.Client, _ string, s *ipsec.SettingsGeneral) error {
+		res, err := c.Ipsec().SettingsSet(ctx, &ipsec.SettingsBody{General: *s})
+		if err != nil {
+			return err
+		}
+		if res != nil && res.Result != "saved" {
+			return fmt.Errorf("OPNsense did not save the IPsec settings: %+v", res)
+		}
+		return nil
+	},
+	Reconfigure: func(ctx context.Context, c opnsense.Client) error {
+		return c.Ipsec().Client().ReconfigureService(ctx, "/ipsec/service/reconfigure")
+	},
 }

@@ -107,5 +107,3 @@ func convertManualSpdStructToSchema(d *ipsec.IPsecManualSPD) (*manualSpdResource
 		Description:     types.StringValue(d.Description),
 	}, nil
 }
-
-func mergeManualSpdWriteOnly(prior, read *manualSpdResourceModel) {}
