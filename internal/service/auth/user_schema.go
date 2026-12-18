@@ -140,8 +140,8 @@ func convertUserSchemaToStruct(d *userResourceModel) (*auth.User, error) {
 		Shell:             api.SelectedMap(d.Shell.ValueString()),
 		LandingPage:       d.LandingPage.ValueString(),
 		Language:          api.SelectedMap(d.Language.ValueString()),
-		Privilege:         api.SelectedMapList(tools.SetToStringSlice(d.Privileges)),
-		GroupMemberships:  api.SelectedMapList(tools.SetToStringSlice(d.GroupMemberships)),
+		Privilege:         managedList(d.Privileges),
+		GroupMemberships:  managedList(d.GroupMemberships),
 		ScrambledPassword: "0",
 	}
 	if d.Password.IsNull() || d.Password.IsUnknown() {

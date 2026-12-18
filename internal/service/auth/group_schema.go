@@ -96,10 +96,19 @@ func convertGroupSchemaToStruct(d *groupResourceModel) (*auth.Group, error) {
 	return &auth.Group{
 		Name:           d.Name.ValueString(),
 		Description:    d.Description.ValueString(),
-		Privilege:      api.SelectedMapList(tools.SetToStringSlice(d.Privileges)),
-		Member:         api.SelectedMapList(tools.SetToStringSlice(d.Members)),
+		Privilege:      managedList(d.Privileges),
+		Member:         managedList(d.Members),
 		SourceNetworks: api.SelectedMapList(tools.SetToStringSlice(d.SourceNetworks)),
 	}, nil
+}
+
+// managedList returns nil for a set left unset in config, which Update reads
+// as unmanaged, and a non-nil list (possibly empty) otherwise.
+func managedList(s types.Set) api.SelectedMapList {
+	if s.IsNull() {
+		return nil
+	}
+	return append(api.SelectedMapList{}, tools.SetToStringSlice(s)...)
 }
 
 func convertGroupStructToSchema(d *auth.Group) (*groupResourceModel, error) {
