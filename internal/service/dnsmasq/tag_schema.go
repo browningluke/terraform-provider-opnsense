@@ -46,5 +46,3 @@ func convertTagSchemaToStruct(d *tagResourceModel) (*dnsmasq.Tag, error) {
 func convertTagStructToSchema(d *dnsmasq.Tag) (*tagResourceModel, error) {
 	return &tagResourceModel{Tag: types.StringValue(d.Tag)}, nil
 }
-
-func mergeTagWriteOnly(prior, read *tagResourceModel) {}

@@ -95,5 +95,3 @@ func convertDomainStructToSchema(d *dnsmasq.Domain) (*domainResourceModel, error
 		Description:   types.StringValue(d.Description),
 	}, nil
 }
-
-func mergeDomainWriteOnly(prior, read *domainResourceModel) {}
