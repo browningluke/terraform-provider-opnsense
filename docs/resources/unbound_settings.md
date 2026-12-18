@@ -112,6 +112,7 @@ Optional:
 Optional:
 
 - `aggressive_nsec` (Boolean) Whether to enable RFC8198-based aggressive use of the DNSSEC-Validated cache. Helps to reduce the query rate towards targets but may lead to false negative responses if there are errors in the zone config. Defaults to `true`.
+- `below_nxdomain` (Boolean) When enabled, queries for names under a known NXDOMAIN are stopped. Improves security and performance, but may cause issues with very old software or non-DNSSEC reverse lookups. Defaults to `true`.
 - `cache` (Attributes) Cache configuration. (see [below for nested schema](#nestedatt--advanced--cache))
 - `discard_timeout` (Number) The wait time in msec where recursion requests are dropped. This is to stop a large number of replies from accumulating. If 'Serve Expired Responses' is enabled this field should be set greater than 'Client Expired Response Timeout', otherwise, these late responses will not update the cache. The value 0 disables it. Default 1900. This setting may increase the "request queue exceeded" counter. Defaults to `-1`.
 - `dnssec_stripped` (Boolean) DNSSEC data is required for trust-anchored zones. If such data is absent, the zone becomes bogus. If this is disabled and no DNSSEC data is received, then the zone is made insecure. Defaults to `false`.
@@ -209,6 +210,7 @@ Optional:
 - `enable_dns64` (Boolean) When set, Unbound will synthesize AAAA records from A records if no actual AAAA records are present. Defaults to `false`.
 - `enable_dnssec` (Boolean) Enable DNSSEC validation. Defaults to `false`.
 - `enable_reload_cache_flush` (Boolean) When set, the DNS cache will be flushed during each daemon reload. This is the default behavior for Unbound, but may be undesired when multiple dynamic interfaces require frequent reloading. Defaults to `false`.
+- `enable_statistics` (Boolean) Whether to enable Unbound statistics (Reporting > Unbound DNS). Defaults to `false`.
 - `enable_txt_support` (Boolean) When set, then any descriptions associated with Host entries and DHCP Static mappings will create a corresponding TXT record. Defaults to `false`.
 - `enable_wpad` (Boolean) When set, CNAME records for the WPAD host of all configured domains will be automatically added as well as overrides for TXT records for domains. This allows automatic proxy configuration in your network but you should not enable it if you are not using WPAD or if you want to configure it by yourself. Defaults to `false`.
 - `enabled` (Boolean) Enable Unbound DNS resolver. Defaults to `false`.
