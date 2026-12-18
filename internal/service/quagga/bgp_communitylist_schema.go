@@ -30,7 +30,7 @@ type bgpCommunityListResourceModel struct {
 
 func bgpCommunityListResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Configure community lists for BGP.",
+		MarkdownDescription: "Configure community lists for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]schema.Attribute{
 			"enabled": schema.BoolAttribute{
@@ -85,7 +85,7 @@ func bgpCommunityListResourceSchema() schema.Schema {
 
 func bgpCommunityListDataSourceSchema() dschema.Schema {
 	return dschema.Schema{
-		MarkdownDescription: "Configure community lists for BGP.",
+		MarkdownDescription: "Configure community lists for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]dschema.Attribute{
 			"id": dschema.StringAttribute{

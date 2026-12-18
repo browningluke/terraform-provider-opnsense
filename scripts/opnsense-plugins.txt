@@ -2,5 +2,6 @@
 # One package per line. Acceptance tests for plugin-backed resources call
 # acctest.PluginPreCheck so they skip on instances without the plugin.
 os-ddclient
+os-frr
 os-haproxy
 os-mdns-repeater

@@ -50,7 +50,7 @@ type bgpNeighborResourceModel struct {
 
 func quaggaBGPNeighborResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Configure neighbors for BGP.",
+		MarkdownDescription: "Configure neighbors for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]schema.Attribute{
 			"enabled": schema.BoolAttribute{
@@ -221,7 +221,7 @@ func quaggaBGPNeighborResourceSchema() schema.Schema {
 
 func bgpNeighborDataSourceSchema() dschema.Schema {
 	return dschema.Schema{
-		MarkdownDescription: "Configure neighbors for BGP.",
+		MarkdownDescription: "Configure neighbors for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]dschema.Attribute{
 			"id": dschema.StringAttribute{

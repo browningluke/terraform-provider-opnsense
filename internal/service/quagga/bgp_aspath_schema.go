@@ -29,7 +29,7 @@ type bgpASPathResourceModel struct {
 
 func bgpASPathResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Configure AS Path lists for BGP.",
+		MarkdownDescription: "Configure AS Path lists for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]schema.Attribute{
 			"enabled": schema.BoolAttribute{
@@ -77,7 +77,7 @@ func bgpASPathResourceSchema() schema.Schema {
 
 func bgpASPathDataSourceSchema() dschema.Schema {
 	return dschema.Schema{
-		MarkdownDescription: "Configure AS Path lists for BGP.",
+		MarkdownDescription: "Configure AS Path lists for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]dschema.Attribute{
 			"id": dschema.StringAttribute{

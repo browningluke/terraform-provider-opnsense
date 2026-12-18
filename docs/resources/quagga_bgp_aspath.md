@@ -2,12 +2,12 @@
 page_title: "opnsense_quagga_bgp_aspath Resource - terraform-provider-opnsense"
 subcategory: Quagga
 description: |-
-  Configure AS Path lists for BGP.
+  Configure AS Path lists for BGP. Requires the os-frr plugin.
 ---
 
 # opnsense_quagga_bgp_aspath (Resource)
 
-Configure AS Path lists for BGP.
+Configure AS Path lists for BGP. Requires the `os-frr` plugin.
 
 ## Example Usage
 

@@ -2,12 +2,12 @@
 page_title: "opnsense_quagga_bgp_neighbor Resource - terraform-provider-opnsense"
 subcategory: Quagga
 description: |-
-  Configure neighbors for BGP.
+  Configure neighbors for BGP. Requires the os-frr plugin.
 ---
 
 # opnsense_quagga_bgp_neighbor (Resource)
 
-Configure neighbors for BGP.
+Configure neighbors for BGP. Requires the `os-frr` plugin.
 
 ## Example Usage
 
