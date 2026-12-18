@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -139,5 +140,22 @@ func testAccCheckPipeLive(name, wantBandwidth string) resource.TestCheckFunc {
 			}
 		}
 		return fmt.Errorf("pipe %s not in live shaper statistics", number)
+	}
+}
+
+func TestAccTrafficshaperDataSources_NotFound(t *testing.T) {
+	for _, typ := range []string{"opnsense_trafficshaper_pipe", "opnsense_trafficshaper_queue", "opnsense_trafficshaper_rule"} {
+		t.Run(typ, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { acctest.AccPreCheck(t) },
+				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config:      `data "` + typ + `" "test" { id = "00000000-0000-0000-0000-000000000000" }`,
+						ExpectError: regexp.MustCompile(`(?i)unable\s+to\s+read|not\s+found`),
+					},
+				},
+			})
+		})
 	}
 }
