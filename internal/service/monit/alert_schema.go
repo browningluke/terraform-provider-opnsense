@@ -65,5 +65,3 @@ func convertAlertStructToSchema(d *monit.Alert) (*alertResourceModel, error) {
 		Description: types.StringValue(d.Description),
 	}, nil
 }
-
-func mergeAlertWriteOnly(prior, read *alertResourceModel) {}

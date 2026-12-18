@@ -96,5 +96,3 @@ func convertServiceStructToSchema(d *monit.Service) (*serviceResourceModel, erro
 		PollTime:     types.StringValue(d.Polltime),
 	}, nil
 }
-
-func mergeServiceWriteOnly(prior, read *serviceResourceModel) {}
