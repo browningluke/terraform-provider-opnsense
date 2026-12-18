@@ -22,9 +22,35 @@ Reads an interface assignment by identifier (e.g. `wan`, `lan`, `opt3`). Require
 - `block_private` (Boolean) When set, this option blocks traffic from IP addresses that are reserved for private networks as per RFC 1918 as well as loopback, link-local and Carrier-grade NAT addresses. This option should only be set for WAN interfaces that use the public IP address space.
 - `description` (String) You may enter a description here for your reference (not parsed). This is the interface name.
 - `device` (String) Device name to connect this interface to.
+- `dhcp6_assoc_pd` (Number) Identity association ID (IAID) for the prefix request, if it has to be non-standard. `-1` when unset.
+- `dhcp6_ia_pd_len` (String) Delegated prefix length requested from the DHCPv6 server, as the OPNsense option value: `0` = /64, `1` = /63, ... `8` = /56, ... `16` = /48, or `none`. Only stored for `ipv6_type = "dhcp6"`.
+- `dhcp6_ia_pd_send_hint` (Boolean) When enabled, an IPv6 prefix hint is sent to indicate the desired prefix size for delegation.
+- `dhcp6_information_only` (Boolean) When enabled, no IPv6 address is requested, only configuration parameters like DNS.
+- `dhcp6_interface_id` (String) Hexadecimal IPv6 interface ID used for the lower part of the resulting IPv6 address (e.g. `0x1`).
+- `dhcp6_prefix_id` (String) Delegated hexadecimal IPv6 prefix ID (e.g. `0x0`). Determines the configurable /64 network ID based on the dynamic IPv6 connection.
+- `dhcp6_prefix_only` (Boolean) When enabled, only an IPv6 prefix is requested, not an IPv6 address.
+- `dhcp6_rapid_commit` (Boolean) When enabled, a rapid-commit option is sent in solicit messages and an immediate reply is awaited instead of advertisements.
+- `dhcp6_request_dns` (Boolean) Whether to request DNS configuration from the DHCPv6 server. Only stored for `ipv6_type = "dhcp6"`.
+- `dhcp6_request_options` (String) DHCPv6 options to request from the server, one per line.
+- `dhcp6_send_options` (String) DHCPv6 options to send to the server, one per line.
+- `dhcp6_vlan_priority` (Number) VLAN priority (PCP, `0`-`7`) to send DHCPv6 requests with. `-1` disables it. `-1` when unset.
+- `dhcp_alias_address` (String) Fixed alias IPv4 address used by the DHCP client.
+- `dhcp_alias_subnet` (Number) Fixed alias IPv4 subnet (prefix length) used by the DHCP client. `-1` when unset.
+- `dhcp_honour_mtu` (Boolean) When enabled, the MTU supplied by the ISP over DHCP is applied instead of ignored.
 - `dhcp_hostname` (String) The value in this field is sent as the DHCP client identifier and hostname when requesting a DHCP lease. Some ISPs may require this (for client identification).
+- `dhcp_reject_from` (Set of String) Set of upstream DHCP server IP addresses whose leases are ignored.
+- `dhcp_request_options` (String) DHCPv4 options to request from the server, one per line.
+- `dhcp_send_options` (String) DHCPv4 options to send to the server, one per line.
+- `dhcp_vlan_priority` (Number) VLAN priority (PCP, `0`-`7`) to send DHCPv4 requests with. `-1` disables it. `-1` when unset.
+- `dhcpd6_track6_allow_override` (Boolean) When enabled, the DHCPv6 and Router Advertisements services for this interface can be configured manually.
+- `disable_checksum_offloading` (Boolean) When enabled, hardware checksum offloading is disabled for this interface (requires `hw_settings_overwrite`).
+- `disable_large_receive_offloading` (Boolean) When enabled, hardware large receive offloading (LRO) is disabled for this interface (requires `hw_settings_overwrite`).
+- `disable_segmentation_offloading` (Boolean) When enabled, hardware TCP segmentation offloading (TSO) is disabled for this interface (requires `hw_settings_overwrite`).
+- `disable_vlan_hw_filter` (String) VLAN hardware filtering for this interface (requires `hw_settings_overwrite`): `0` enables it, `1` disables it, `2` leaves the driver default.
 - `enabled` (Boolean) Enable this interface.
+- `gateway_6rd` (String) 6RD IPv4 border relay address assigned by your ISP.
 - `gateway_interface` (Boolean) If the destination is directly reachable via an interface requiring no intermediary system to act as a gateway, you can select this option which allows dynamic gateways to be created without direct target addresses. Some tunnel types support this.
+- `hw_settings_overwrite` (Boolean) When enabled, the global hardware offloading settings are overwritten with the settings of this interface.
 - `ipv4_address` (String) IPv4 address in CIDR notation.
 - `ipv4_gateway` (String) Select a gateway from the list to reply the incoming packets to the proper next hop on their way back and apply source NAT when configured. This is typically disabled for LAN type interfaces.
 - `ipv4_type` (String) The primary type for this interface for IPv4 communication.
@@ -32,10 +58,17 @@ Reads an interface assignment by identifier (e.g. `wan`, `lan`, `opt3`). Require
 - `ipv6_gateway` (String) Select a gateway from the list to reply the incoming packets to the proper next hop on their way back. This is typically disabled for LAN type interfaces.
 - `ipv6_type` (String) The primary type for this interface for IPv6 communication.
 - `lock` (Boolean) Prevent interface removal.
+- `media` (String) Media type (speed and duplex) as `<media>\t<mediaopt>`, as offered by OPNsense for this device. Leave unset for the default (typically autoselect).
 - `mss` (Number) If you enter a value in this field, then MSS clamping for TCP connections to the value entered above minus 40 (IPv4) or 60 (IPv6) will be in effect (TCP/IP header size). `-1` when unset.
 - `mtu` (Number) If you leave this field blank, the adapter's default MTU will be used. This is typically 1500 bytes but can vary in some circumstances. `-1` when the default is used.
+- `prefix_6rd` (String) 6RD IPv6 prefix assigned by your ISP, e.g. `2001:db8::/32`.
+- `prefix_6rd_v4addr` (String) 6RD IPv4 prefix address. Optionally overrides the automatic detection.
+- `prefix_6rd_v4plen` (Number) 6RD IPv4 prefix length. `0` embeds the entire IPv4 address in the 6RD prefix. `-1` when unset.
 - `promiscuous` (Boolean) Put interface into permanently promiscuous mode. Only to be used for specific usecases requiring the interface to receive all packets being received. When unsure, leave this disabled.
 - `spoof_mac` (String) This field can be used to spoof the MAC address of the interface.
+- `track6_assoc_pd` (Number) Identity association ID (IAID) for the prefix request, if it has to be non-standard. `-1` when unset.
 - `track6_interface` (String) This selects the dynamic IPv6 WAN interface to track for configuration.
+- `track6_interface_id` (String) Hexadecimal IPv6 interface ID used for the lower part of the resulting IPv6 address (e.g. `0x1`).
 - `track6_prefix_id` (String) The value in this field is the delegated hexadecimal IPv6 prefix ID. This determines the configurable /64 network ID based on the dynamic IPv6 connection.
+- `track6_prefix_range` (Number) Length of the reserved prefix range for downstream prefix delegation, starting at the prefix ID. When unset, only the given prefix ID is reserved. `-1` when unset.
 
