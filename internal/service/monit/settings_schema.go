@@ -197,8 +197,8 @@ func setOrNil(v types.Set) []string {
 	return tools.SetToStringSlice(v)
 }
 
-func convertSettingsSchemaToStruct(d *settingsResourceModel) *monit.SettingsGeneral {
-	return &monit.SettingsGeneral{General: monit.Settings{
+func convertSettingsSchemaToStruct(d *settingsResourceModel) (*monit.Settings, error) {
+	return &monit.Settings{
 		Enabled:                   boolOrEmpty(d.Enabled),
 		Interval:                  intOrEmpty(d.Interval),
 		Startdelay:                intOrEmpty(d.StartDelay),
@@ -221,10 +221,10 @@ func convertSettingsSchemaToStruct(d *settingsResourceModel) *monit.SettingsGene
 		MmonitUrl:                 stringOrEmpty(d.MmonitUrl),
 		MmonitTimeout:             intOrEmpty(d.MmonitTimeout),
 		MmonitRegisterCredentials: boolOrEmpty(d.MmonitRegisterCredentials),
-	}}
+	}, nil
 }
 
-func convertSettingsStructToSchema(d *monit.Settings) *settingsResourceModel {
+func convertSettingsStructToSchema(d *monit.Settings) (*settingsResourceModel, error) {
 	return &settingsResourceModel{
 		Enabled:                   types.BoolValue(tools.StringToBool(d.Enabled)),
 		Interval:                  tools.StringToInt64Null(d.Interval),
@@ -249,7 +249,7 @@ func convertSettingsStructToSchema(d *monit.Settings) *settingsResourceModel {
 		MmonitTimeout:             tools.StringToInt64Null(d.MmonitTimeout),
 		MmonitRegisterCredentials: types.BoolValue(tools.StringToBool(d.MmonitRegisterCredentials)),
 		Id:                        types.StringValue(settingsID),
-	}
+	}, nil
 }
 
 func convertSettingsStructToDataSource(d *monit.Settings) *settingsDataSourceModel {

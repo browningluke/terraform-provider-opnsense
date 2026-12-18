@@ -64,5 +64,3 @@ func convertTestStructToSchema(d *monit.Test) (*testResourceModel, error) {
 		Path:      types.StringValue(d.Path),
 	}, nil
 }
-
-func mergeTestWriteOnly(prior, read *testResourceModel) {}
