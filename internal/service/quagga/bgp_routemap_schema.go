@@ -35,7 +35,7 @@ type bgpRouteMapResourceModel struct {
 
 func bgpRouteMapResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Configure route maps for BGP.",
+		MarkdownDescription: "Configure route maps for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]schema.Attribute{
 			"enabled": schema.BoolAttribute{
@@ -110,7 +110,7 @@ func bgpRouteMapResourceSchema() schema.Schema {
 
 func bgpRouteMapDataSourceSchema() dschema.Schema {
 	return dschema.Schema{
-		MarkdownDescription: "Configure route maps for BGP.",
+		MarkdownDescription: "Configure route maps for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]dschema.Attribute{
 			"id": dschema.StringAttribute{

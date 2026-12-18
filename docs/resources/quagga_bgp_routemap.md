@@ -2,12 +2,12 @@
 page_title: "opnsense_quagga_bgp_routemap Resource - terraform-provider-opnsense"
 subcategory: Quagga
 description: |-
-  Configure route maps for BGP.
+  Configure route maps for BGP. Requires the os-frr plugin.
 ---
 
 # opnsense_quagga_bgp_routemap (Resource)
 
-Configure route maps for BGP.
+Configure route maps for BGP. Requires the `os-frr` plugin.
 
 ## Example Usage
 

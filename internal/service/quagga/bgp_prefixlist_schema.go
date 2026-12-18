@@ -31,7 +31,7 @@ type bgpPrefixListResourceModel struct {
 
 func bgpPrefixListResourceSchema() schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Configure prefix lists for BGP.",
+		MarkdownDescription: "Configure prefix lists for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]schema.Attribute{
 			"enabled": schema.BoolAttribute{
@@ -92,7 +92,7 @@ func bgpPrefixListResourceSchema() schema.Schema {
 
 func bgpPrefixListDataSourceSchema() dschema.Schema {
 	return dschema.Schema{
-		MarkdownDescription: "Configure prefix lists for BGP.",
+		MarkdownDescription: "Configure prefix lists for BGP. Requires the `os-frr` plugin.",
 
 		Attributes: map[string]dschema.Attribute{
 			"id": dschema.StringAttribute{

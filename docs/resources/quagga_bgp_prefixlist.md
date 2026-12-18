@@ -2,12 +2,12 @@
 page_title: "opnsense_quagga_bgp_prefixlist Resource - terraform-provider-opnsense"
 subcategory: Quagga
 description: |-
-  Configure prefix lists for BGP.
+  Configure prefix lists for BGP. Requires the os-frr plugin.
 ---
 
 # opnsense_quagga_bgp_prefixlist (Resource)
 
-Configure prefix lists for BGP.
+Configure prefix lists for BGP. Requires the `os-frr` plugin.
 
 ## Example Usage
 

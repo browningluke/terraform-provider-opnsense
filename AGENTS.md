@@ -148,7 +148,7 @@ Services provided by an OPNsense plugin (`os-*` package) need that plugin in the
 2. Use `acctest.PluginPreCheck(t, "os-<plugin>", "/api/<module>/<controller>/get")` as the test `PreCheck`. It skips the test when that endpoint returns 404, which is what OPNsense does when the plugin is missing.
 3. Say "Requires the `os-<plugin>` plugin." in the resource and data source `MarkdownDescription`.
 
-`internal/service/mdnsrepeater` is the reference example. `quagga` (os-frr) has no acceptance tests, so its plugin is not in the image.
+`internal/service/mdnsrepeater` is the reference example.
 
 ### Acceptance Test Pattern
 

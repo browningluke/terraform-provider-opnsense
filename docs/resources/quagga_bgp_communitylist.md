@@ -2,12 +2,12 @@
 page_title: "opnsense_quagga_bgp_communitylist Resource - terraform-provider-opnsense"
 subcategory: Quagga
 description: |-
-  Configure community lists for BGP.
+  Configure community lists for BGP. Requires the os-frr plugin.
 ---
 
 # opnsense_quagga_bgp_communitylist (Resource)
 
-Configure community lists for BGP.
+Configure community lists for BGP. Requires the `os-frr` plugin.
 
 ## Example Usage
 
