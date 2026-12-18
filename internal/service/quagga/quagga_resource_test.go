@@ -146,7 +146,7 @@ func TestAccQuaggaDataSources_NotFound(t *testing.T) {
 
 	for _, typ := range []string{
 		"opnsense_quagga_bgp_aspath", "opnsense_quagga_bgp_prefixlist", "opnsense_quagga_bgp_communitylist",
-		"opnsense_quagga_bgp_routemap", "opnsense_quagga_bgp_neighbor",
+		"opnsense_quagga_bgp_routemap", "opnsense_quagga_bgp_neighbor", "opnsense_quagga_bgp_redistribution",
 	} {
 		t.Run(typ, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
