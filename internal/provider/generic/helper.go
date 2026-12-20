@@ -6,7 +6,29 @@ import (
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 )
+
+// planWithWriteOnly returns plan with the values of top-level write-only
+// attributes copied from config. Terraform keeps write-only values out of the
+// plan and state, so config is the only place Create and Update can see them.
+// The framework nulls them again in the state they save.
+func planWithWriteOnly(ctx context.Context, s schema.Schema, plan tfsdk.Plan, config tfsdk.Config) (tfsdk.Plan, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	for name, a := range s.Attributes {
+		if !a.IsWriteOnly() {
+			continue
+		}
+		var v attr.Value
+		diags.Append(config.GetAttribute(ctx, path.Root(name), &v)...)
+		diags.Append(plan.SetAttribute(ctx, path.Root(name), v)...)
+	}
+	return plan, diags
+}
 
 // buildTerraformTypeName returns <provider>_<service>_<type>, or
 // <provider>_<service> when TypeName is empty (opnsense_route).
