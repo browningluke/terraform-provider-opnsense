@@ -2,6 +2,7 @@ package firewall_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
@@ -239,4 +240,38 @@ resource "opnsense_firewall_nat_port_forward" "test" {
 		targetIP, targetPort,
 		natReflection, description,
 	)
+}
+
+func TestAccFirewallNatPortForwardDataSource(t *testing.T) {
+	const rs, ds = "opnsense_firewall_nat_port_forward.test", "data.opnsense_firewall_nat_port_forward.test"
+	checks := []resource.TestCheckFunc{}
+	for _, a := range []string{"enabled", "log", "sequence", "interface.#", "interface.0", "ip_protocol", "protocol",
+		"source.net", "source.port", "source.invert", "destination.net", "destination.port", "destination.invert",
+		"target.ip", "target.port", "nat_reflection", "description"} {
+		checks = append(checks, resource.TestCheckResourceAttrPair(ds, a, rs, a))
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirewallNatPortForwardResourceConfig(
+					false, true, 200, `["wan"]`, "inet", "udp",
+					"10.0.0.0/8", "1024-65535", true,
+					"10.10.10.23/32", "53", true,
+					"192.168.10.20", "53",
+					"enable", "tf-acc data source",
+				) + `
+data "opnsense_firewall_nat_port_forward" "test" {
+  id = opnsense_firewall_nat_port_forward.test.id
+}
+`,
+				Check: resource.ComposeAggregateTestCheckFunc(checks...),
+			},
+			{
+				Config:      `data "opnsense_firewall_nat_port_forward" "test" { id = "00000000-0000-0000-0000-000000000000" }`,
+				ExpectError: regexp.MustCompile(`(?i)unable\s+to\s+read|not\s+found`),
+			},
+		},
+	})
 }

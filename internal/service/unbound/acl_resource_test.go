@@ -2,6 +2,7 @@ package unbound_test
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
@@ -131,4 +132,34 @@ resource "opnsense_unbound_acl" "test" {
   description = %[4]q
 }
 `, name, action, networksStr, description)
+}
+
+func TestAccUnboundAclDataSource(t *testing.T) {
+	const rs, ds = "opnsense_unbound_acl.test", "data.opnsense_unbound_acl.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccUnboundAclResourceConfigWithDescription("tf-acc-acl-ds", "allow_snoop", []string{"192.0.2.0/24", "198.51.100.0/24"}, "tf-acc data source") + `
+data "opnsense_unbound_acl" "test" {
+  id = opnsense_unbound_acl.test.id
+}
+`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair(ds, "enabled", rs, "enabled"),
+					resource.TestCheckResourceAttrPair(ds, "name", rs, "name"),
+					resource.TestCheckResourceAttrPair(ds, "action", rs, "action"),
+					resource.TestCheckResourceAttrPair(ds, "description", rs, "description"),
+					resource.TestCheckResourceAttr(ds, "networks.#", "2"),
+					resource.TestCheckTypeSetElemAttr(ds, "networks.*", "192.0.2.0/24"),
+					resource.TestCheckTypeSetElemAttr(ds, "networks.*", "198.51.100.0/24"),
+				),
+			},
+			{
+				Config:      `data "opnsense_unbound_acl" "test" { id = "00000000-0000-0000-0000-000000000000" }`,
+				ExpectError: regexp.MustCompile(`(?i)unable\s+to\s+read|not\s+found`),
+			},
+		},
+	})
 }

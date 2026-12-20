@@ -82,3 +82,38 @@ resource "opnsense_wireguard_settings" "settings" {
 }
 `
 }
+
+func TestAccWireguardSettingsDataSource(t *testing.T) {
+	const rs, ds = "opnsense_wireguard_settings.settings", "data.opnsense_wireguard_settings.test"
+	config := func(enabled bool) string {
+		return testAccWireguardSettingsResourceConfig(enabled) + `
+data "opnsense_wireguard_settings" "test" {
+  depends_on = [opnsense_wireguard_settings.settings]
+}
+`
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             testAccWireguardSettingsResourceConfig(true),
+				ResourceName:       rs,
+				ImportState:        true,
+				ImportStateId:      "wireguard_settings",
+				ImportStatePersist: true,
+			},
+			{
+				Config: config(false),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(ds, "enabled", "false"),
+					resource.TestCheckResourceAttrPair(ds, "id", rs, "id"),
+				),
+			},
+			{
+				Config: config(true),
+				Check:  resource.TestCheckResourceAttr(ds, "enabled", "true"),
+			},
+		},
+	})
+}
