@@ -80,3 +80,38 @@ func boolStr(b bool) string {
 	}
 	return "false"
 }
+
+func TestAccTrustSettingsDataSource(t *testing.T) {
+	const rs, ds = "opnsense_trust_settings.test", "data.opnsense_trust_settings.test"
+	config := testAccTrustSettingsResourceConfig(true, false) + `
+data "opnsense_trust_settings" "test" {
+  depends_on = [opnsense_trust_settings.test]
+}
+`
+	checks := []resource.TestCheckFunc{resource.TestCheckResourceAttr(ds, "store_intermediate_certs", "true")}
+	for _, a := range []string{"id", "store_intermediate_certs", "install_crls", "fetch_crls", "enable_legacy_sect", "enable_config_constraints", "cipher_string"} {
+		checks = append(checks, resource.TestCheckResourceAttrPair(ds, a, rs, a))
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             testAccTrustSettingsResourceConfig(false, false),
+				ResourceName:       rs,
+				ImportState:        true,
+				ImportStateId:      "trust_settings",
+				ImportStatePersist: true,
+			},
+			{
+				Config: config,
+				Check:  resource.ComposeAggregateTestCheckFunc(checks...),
+			},
+			// Restore the default.
+			{
+				Config: testAccTrustSettingsResourceConfig(false, false),
+				Check:  resource.TestCheckResourceAttr(rs, "store_intermediate_certs", "false"),
+			},
+		},
+	})
+}

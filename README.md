@@ -129,7 +129,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Firewall/NPTv6`                 | ✅        | ✅           |
 | `Firewall/Source NAT`            | ✅        | ✅           |
 | `Firewall/Source NAT/Settings`   | ❌        | ❌           |
-| `Firewall/Destination NAT`       | ✅        | 🚧           |
+| `Firewall/Destination NAT`       | ✅        | ✅           |
 | `Firewall/One-to-One NAT`        | ✅        | ✅           |
 | `Hostdiscovery/Settings`         | ❌        | ❌           |
 | `IDS/Settings`                   | ❌        | ❌           |
@@ -190,7 +190,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Trafficshaper/Pipe`             | ✅        | ✅           |
 | `Trafficshaper/Queue`            | ✅        | ✅           |
 | `Trafficshaper/Rule`             | ✅        | ✅           |
-| `Trust/Settings`                 | ✅        | 🚧           |
+| `Trust/Settings`                 | ✅        | ✅           |
 | `Trust/CA`                       | ✅        | ✅           |
 | `Trust/Cert`                     | ✅        | ✅           |
 | `Trust/CRL`                      | ❌        | ❌           |
@@ -199,9 +199,9 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Unbound/Settings/Forward`       | ✅        | ✅           |
 | `Unbound/Settings/Host Alias`    | ✅        | ✅           |
 | `Unbound/Settings/Host Override` | ✅        | ✅           |
-| `Unbound/Settings/ACL`           | ✅        | 🚧           |
+| `Unbound/Settings/ACL`           | ✅        | ✅           |
 | `Unbound/Settings/Dnsbl`         | ✅        | ✅           |
-| `Wireguard/Settings`             | ✅        | 🚧           |
+| `Wireguard/Settings`             | ✅        | ✅           |
 | `Wireguard/Client`               | ✅        | ✅           |
 | `Wireguard/Server`               | ✅        | ✅           |
 | `Wireguard/Generate Key Pair`    | ✅        |             |
