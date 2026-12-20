@@ -13,6 +13,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		generic.NewSingletonResource(settingsDefinition),
 		generic.NewResource(accessListDefinition),
 		generic.NewResource(basicAuthDefinition),
+		generic.NewResource(headerDefinition),
 	}
 }
 
@@ -21,5 +22,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		generic.NewDataSource(settingsDefinition),
 		generic.NewDataSource(accessListDefinition),
 		generic.NewDataSource(basicAuthDefinition),
+		generic.NewDataSource(headerDefinition),
 	}
 }
