@@ -202,6 +202,7 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 | `Acmeclient/Action`            | ❌        | ❌           |
 | `Caddy/General`                | ✅        | ✅           |
 | `Caddy/Domain`                 | ✅        | ✅           |
+| `Caddy/Subdomain`              | ✅        | ✅           |
 | `Caddy/Access List`            | ✅        | ✅           |
 | `Caddy/Basic Auth`             | ✅        | ✅           |
 | `Caddy/Header`                 | ✅        | ✅           |
