@@ -16,6 +16,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		generic.NewResource(headerDefinition),
 		generic.NewResource(domainDefinition),
 		generic.NewResource(subdomainDefinition),
+		generic.NewResource(handlerDefinition),
 	}
 }
 
@@ -27,5 +28,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		generic.NewDataSource(headerDefinition),
 		generic.NewDataSource(domainDefinition),
 		generic.NewDataSource(subdomainDefinition),
+		generic.NewDataSource(handlerDefinition),
 	}
 }
