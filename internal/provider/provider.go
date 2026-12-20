@@ -7,9 +7,9 @@ import (
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/auth"
+	"github.com/browningluke/terraform-provider-opnsense/internal/service/caddy"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/captiveportal"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/core"
-	"github.com/browningluke/terraform-provider-opnsense/internal/service/caddy"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/cron"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/dhcrelay"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/diagnostics"

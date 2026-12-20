@@ -89,7 +89,9 @@ func (r *GenericSingletonResource[OpnSenseType, TerraformSchema]) Update(ctx con
 	var data *TerraformSchema
 
 	// 1. Diagnostic
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	plan, diags := planWithWriteOnly(ctx, r.Definition.ResourceSchema, req.Plan, req.Config)
+	resp.Diagnostics.Append(diags...)
+	resp.Diagnostics.Append(plan.Get(ctx, &data)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}

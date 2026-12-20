@@ -47,7 +47,9 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Create(ctx context.Cont
 	var data *TerraformSchema
 
 	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	plan, diags := planWithWriteOnly(ctx, r.Definition.ResourceSchema, req.Plan, req.Config)
+	resp.Diagnostics.Append(diags...)
+	resp.Diagnostics.Append(plan.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
 		return
@@ -145,7 +147,9 @@ func (r *GenericResource[OpnSenseType, TerraformSchema]) Update(ctx context.Cont
 	var data *TerraformSchema
 
 	// Read Terraform plan data into the model
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	plan, diags := planWithWriteOnly(ctx, r.Definition.ResourceSchema, req.Plan, req.Config)
+	resp.Diagnostics.Append(diags...)
+	resp.Diagnostics.Append(plan.Get(ctx, &data)...)
 
 	if resp.Diagnostics.HasError() {
 		return
