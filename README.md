@@ -201,6 +201,7 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 | `Acmeclient/Certificates`      | ❌        | ❌           |
 | `Acmeclient/Action`            | ❌        | ❌           |
 | `Caddy/General`                | ✅        | ✅           |
+| `Caddy/Access List`            | ✅        | ✅           |
 | `Dyndns/Accounts`              | ✅        | ✅           |
 | `Haproxy/Maintenance`          | ❌        | ❌           |
 | `Haproxy/Settings`             | ❌        | ❌           |
