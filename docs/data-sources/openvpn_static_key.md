@@ -20,6 +20,8 @@ OpenVPN static keys are pre-shared TLS or static keys used by OpenVPN instances.
 
 - `description` (String) Description for this static key.
 - `key` (String, Sensitive) The static key payload.
+- `key_wo` (String, Sensitive) Always null; write-only in the resource.
+- `key_wo_version` (Number) Always null; only used by the resource.
 - `mode` (String) The static-key mode.
 
 

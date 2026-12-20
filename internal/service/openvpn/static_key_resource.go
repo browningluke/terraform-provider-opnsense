@@ -20,6 +20,8 @@ var staticKeyDefinition = generic.Definition[openvpn.StaticKey, staticKeyResourc
 	FromModel: convertStaticKeySchemaToStruct,
 	ToModel:   convertStaticKeyStructToSchema,
 
+	MergeWriteOnly: mergeStaticKeyWriteOnly,
+
 	GetID: func(m *staticKeyResourceModel) types.String { return m.Id },
 	SetID: func(m *staticKeyResourceModel, id types.String) { m.Id = id },
 
