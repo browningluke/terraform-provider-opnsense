@@ -207,6 +207,7 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 | `Caddy/Access List`            | ✅        | ✅           |
 | `Caddy/Basic Auth`             | ✅        | ✅           |
 | `Caddy/Header`                 | ✅        | ✅           |
+| `Caddy/Layer4 Route`           | ✅        | ✅           |
 | `Caddy/OpenVPN Static Key`     | ✅        | ✅           |
 | `Dyndns/Accounts`              | ✅        | ✅           |
 | `Haproxy/Maintenance`          | ❌        | ❌           |

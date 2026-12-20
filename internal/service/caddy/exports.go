@@ -18,6 +18,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		generic.NewResource(subdomainDefinition),
 		generic.NewResource(handlerDefinition),
 		generic.NewResource(openvpnStaticKeyDefinition),
+		generic.NewResource(layer4RouteDefinition),
 	}
 }
 
@@ -31,5 +32,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		generic.NewDataSource(subdomainDefinition),
 		generic.NewDataSource(handlerDefinition),
 		generic.NewDataSource(openvpnStaticKeyDefinition),
+		generic.NewDataSource(layer4RouteDefinition),
 	}
 }
