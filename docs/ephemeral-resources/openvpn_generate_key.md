@@ -2,12 +2,12 @@
 page_title: "opnsense_openvpn_generate_key Ephemeral Resource - terraform-provider-opnsense"
 subcategory: OpenVPN
 description: |-
-  Generates a fresh OpenVPN static key by calling /openvpn/instances/gen_key on each apply. The generated key is exposed only in-memory during the run — it is never written to Terraform state. Ephemeral values can be consumed by provider configurations, by other ephemeral blocks, and by ephemeral = true outputs; they cannot be passed to a regular resource argument (use a write-only attribute or a secrets-manager provider instead).
+  Generates a fresh OpenVPN static key by calling /openvpn/instances/gen_key on each apply. The generated key is exposed only in-memory during the run — it is never written to Terraform state. Ephemeral values can be consumed by provider configurations, by other ephemeral blocks, and by ephemeral = true outputs; they cannot be passed to a regular resource argument (use a write-only attribute such as key_wo on opnsense_openvpn_static_key, or a secrets-manager provider).
 ---
 
 # opnsense_openvpn_generate_key (Ephemeral Resource)
 
-Generates a fresh OpenVPN static key by calling `/openvpn/instances/gen_key` on each apply. The generated `key` is exposed only in-memory during the run — it is never written to Terraform state. Ephemeral values can be consumed by provider configurations, by other ephemeral blocks, and by `ephemeral = true` outputs; they cannot be passed to a regular resource argument (use a write-only attribute or a secrets-manager provider instead).
+Generates a fresh OpenVPN static key by calling `/openvpn/instances/gen_key` on each apply. The generated `key` is exposed only in-memory during the run — it is never written to Terraform state. Ephemeral values can be consumed by provider configurations, by other ephemeral blocks, and by `ephemeral = true` outputs; they cannot be passed to a regular resource argument (use a write-only attribute such as `key_wo` on `opnsense_openvpn_static_key`, or a secrets-manager provider).
 
 ## Example Usage
 
