@@ -123,7 +123,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Dnsmasq/Settings/Range`         | ✅        | ✅           |
 | `Dnsmasq/Settings/Tag`           | ✅        | ✅           |
 | `Firewall/Alias`                 | ✅        | ✅           |
-| `Firewall/Category`              | 🚧       | 🚧          |
+| `Firewall/Category`              | ✅        | ✅           |
 | `Firewall/Filter`                | ✅        | ✅           |
 | `Firewall/Group`                 | ✅        | ✅           |
 | `Firewall/NPTv6`                 | ✅        | ✅           |
