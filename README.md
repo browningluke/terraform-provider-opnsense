@@ -111,7 +111,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Dhcrelay/Settings`              | ➖        | ➖           |
 | `Dhcrelay/Settings/Dest`         | ✅        | ✅           |
 | `Dhcrelay/Settings/Relay`        | ✅        | ✅           |
-| `Diagnostics/Interface`          | ❌        | 🚧          |
+| `Diagnostics/Interface`          |          | ✅           |
 | `Diagnostics/Netflow`            | ✅        |             |
 | `Diagnostics/Lvtemplate`         | ❌        | ❌           |
 | `Diagnostics/Lvtemplate/Item`    | ❌        | ❌           |
