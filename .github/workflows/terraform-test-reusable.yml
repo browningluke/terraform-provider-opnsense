@@ -83,7 +83,7 @@ jobs:
               # neither shard is about twice as long as the dedicated ones.
               "network": ["dhcrelay", "dnsmasq", "dyndns", "interfaces", "kea",
                           "routes", "routing"],
-              "other": ["auth", "captiveportal", "core", "cron", "diagnostics",
+              "other": ["auth", "caddy", "captiveportal", "core", "cron", "diagnostics",
                         "haproxy", "mdnsrepeater", "monit", "openvpn", "quagga",
                         "syslog", "trafficshaper", "trust", "wireguard"],
           }

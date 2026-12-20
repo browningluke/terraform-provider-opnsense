@@ -200,6 +200,15 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 | `Acmeclient/Validation`        | ❌        | ❌           |
 | `Acmeclient/Certificates`      | ❌        | ❌           |
 | `Acmeclient/Action`            | ❌        | ❌           |
+| `Caddy/General`                | ✅        | ✅           |
+| `Caddy/Domain`                 | ✅        | ✅           |
+| `Caddy/Subdomain`              | ✅        | ✅           |
+| `Caddy/Handler`                | ✅        | ✅           |
+| `Caddy/Access List`            | ✅        | ✅           |
+| `Caddy/Basic Auth`             | ✅        | ✅           |
+| `Caddy/Header`                 | ✅        | ✅           |
+| `Caddy/Layer4 Route`           | ✅        | ✅           |
+| `Caddy/OpenVPN Static Key`     | ✅        | ✅           |
 | `Dyndns/Accounts`              | ✅        | ✅           |
 | `Haproxy/Maintenance`          | ❌        | ❌           |
 | `Haproxy/Settings`             | ❌        | ❌           |
