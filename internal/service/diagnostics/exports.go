@@ -11,6 +11,7 @@ import (
 func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		generic.NewSingletonResource(netflowDefinition),
+		generic.NewSingletonResource(systemHealthDefinition),
 	}
 }
 
@@ -18,5 +19,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		newInterfaceDataSource,
 		newInterfaceAllDataSource,
+		generic.NewDataSource(systemHealthDefinition),
 	}
 }
