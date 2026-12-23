@@ -13,6 +13,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		generic.NewSingletonResource(settingsDefinition),
 		generic.NewResource(accountDefinition),
 		generic.NewResource(validationDefinition),
+		generic.NewResource(actionDefinition),
 	}
 }
 
@@ -21,5 +22,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		generic.NewDataSource(settingsDefinition),
 		generic.NewDataSource(accountDefinition),
 		generic.NewDataSource(validationDefinition),
+		generic.NewDataSource(actionDefinition),
 	}
 }
