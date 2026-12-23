@@ -104,6 +104,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Captiveportal/Service/Template` | ✅        | ✅           |
 | `Captiveportal/Settings/Zone`    | ✅        | ✅           |
 | `Core/Firmware/Settings`         | ✅        | ✅           |
+| `Core/Firmware/Plugin`           | ✅        |             |
 | `Core/Hasync`                    | ✅        | ✅           |
 | `Core/Snapshots`                 | ❌        | ❌           |
 | `Core/Tunables`                  | ✅        | ✅           |
