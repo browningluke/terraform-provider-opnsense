@@ -1,0 +1,37 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.RenderedProviderName}}"
+subcategory: System
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+~> **Destroy uninstalls the plugin.** Removing this resource from your configuration, or changing `name`, runs a firmware job that removes the package from OPNsense. Use a [`removed` block](https://developer.hashicorp.com/terraform/language/resources/syntax#removing-resources) with `destroy = false` to stop managing a plugin without uninstalling it.
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+{{ tffile (printf "%s%s%s" "examples/resources/" .Name "/resource.tf") }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+The import ID is the plugin package name. A plugin that is not installed can't be imported.
+
+In Terraform v1.5.0 and later, use an [`import` block](https://developer.hashicorp.com/terraform/language/import):
+
+```terraform
+import {
+  to = {{.Name}}.acme
+  id = "os-acme-client"
+}
+```
+
+Using `terraform import`:
+
+```console
+% terraform import {{.Name}}.acme os-acme-client
+```
