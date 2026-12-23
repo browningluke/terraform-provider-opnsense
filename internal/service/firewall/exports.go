@@ -3,6 +3,7 @@ package firewall
 import (
 	"context"
 
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -10,6 +11,7 @@ import (
 func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		newAliasResource,
+		generic.NewSingletonResource(aliasGeoIPSettingsDefinition),
 		newCategoryResource,
 		newFilterResource,
 		newGroupResource,
@@ -23,6 +25,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		newAliasDataSource,
+		generic.NewDataSource(aliasGeoIPSettingsDefinition),
 		newCategoryDataSource,
 		newFilterDataSource,
 		newGroupDataSource,
