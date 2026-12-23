@@ -12,6 +12,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		generic.NewResource(tunableDefinition),
 		generic.NewSingletonResource(hasyncDefinition),
+		newFirmwarePluginResource,
 	}
 }
 
