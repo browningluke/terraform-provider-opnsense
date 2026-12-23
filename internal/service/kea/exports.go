@@ -24,6 +24,9 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newDhcpv6PdPoolResource,
 		// Control agent
 		newCtrlAgentResource,
+		// Settings
+		newDhcpv4SettingsResource,
+		newDhcpv6SettingsResource,
 	}
 }
 
@@ -44,5 +47,8 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		newDhcpv6PdPoolDataSource,
 		// Control agent
 		newCtrlAgentDataSource,
+		// Settings
+		newDhcpv4SettingsDataSource,
+		newDhcpv6SettingsDataSource,
 	}
 }
