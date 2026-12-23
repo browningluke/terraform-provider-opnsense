@@ -40,6 +40,8 @@ func dataSourceAttribute(name string, a schema.Attribute, reqd bool) dschema.Att
 		return dschema.SetAttribute{MarkdownDescription: desc, ElementType: v.ElementType, Computed: comp, Required: reqd, Sensitive: v.Sensitive}
 	case schema.ListAttribute:
 		return dschema.ListAttribute{MarkdownDescription: desc, ElementType: v.ElementType, Computed: comp, Required: reqd, Sensitive: v.Sensitive}
+	case schema.MapAttribute:
+		return dschema.MapAttribute{MarkdownDescription: desc, ElementType: v.ElementType, Computed: comp, Required: reqd, Sensitive: v.Sensitive}
 	case schema.SingleNestedAttribute:
 		nested := map[string]dschema.Attribute{}
 		for n, na := range v.Attributes {
