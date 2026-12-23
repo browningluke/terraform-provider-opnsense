@@ -96,6 +96,12 @@ Resources are named `opnsense_<service>_<resource>` (e.g., `opnsense_firewall_al
 
 The `id` attribute is always `Computed` with `stringplanmodifier.UseStateForUnknown()`.
 
+### Adding Attributes to an Existing Resource
+
+A `Default` on a new attribute resets the value set in the web UI on the first apply after a provider upgrade, since existing configurations do not mention it. Make such attributes `Optional` + `Computed` **without** a `Default`, with the type's `UseStateForUnknown()` plan modifier, and describe the create default as "When unset, Terraform keeps the value configured in OPNsense; a new <object> gets `<default>`.". Read must return a known value (e.g. `""`, not null) so state carries it to the next plan.
+
+On create the planned value is still unknown: convert it to the create default (`-1`/`""` for numbers), and after the write fill it from OPNsense with `tools.HasUnknown(data)` + `tools.ResolveUnknown(data, remote)`. Add an acceptance step that drops the attributes from the config and expects an empty plan (`plancheck.ExpectEmptyPlan()`).
+
 ### Type Conversion Helpers (`internal/tools/type_utils.go`)
 
 The OPNsense API represents booleans as `"0"`/`"1"` and unset numbers as empty strings. Use:
@@ -109,6 +115,8 @@ The OPNsense API represents booleans as `"0"`/`"1"` and unset numbers as empty s
 | `float64` → API string (`-1` → `""`) | `tools.Float64ToStringNegative(f)` |
 | empty string → `types.String` null | `tools.StringOrNull(s)` |
 | `[]string` → `types.Set` (deduped, skips `""`) | `tools.StringSliceToSet(s)` |
+| any unknown attribute in a model? | `tools.HasUnknown(model)` (`unknown.go`) |
+| fill unknown attributes from a model read back | `tools.ResolveUnknown(plan, remote)` (`unknown.go`) |
 
 Use **`-1` as the sentinel null value** for numeric attributes — never store literal `null` for numbers.
 

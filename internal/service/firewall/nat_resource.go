@@ -8,6 +8,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
+	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -91,6 +92,12 @@ func (r *natResource) Create(ctx context.Context, req resource.CreateRequest, re
 	// Tag new resource with ID from OPNsense
 	data.Id = types.StringValue(id)
 
+	if err := r.resolveUnknown(ctx, data); err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read firewall nat after create, got error: %s", err))
+		return
+	}
+
 	// Write logs using the tflog package
 	tflog.Trace(ctx, "created a resource")
 
@@ -164,8 +171,32 @@ func (r *natResource) Update(ctx context.Context, req resource.UpdateRequest, re
 		return
 	}
 
+	if err := r.resolveUnknown(ctx, data); err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read firewall nat after update, got error: %s", err))
+		return
+	}
+
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+}
+
+// resolveUnknown fills attributes the plan left unknown from OPNsense.
+func (r *natResource) resolveUnknown(ctx context.Context, data *natResourceModel) error {
+	if !tools.HasUnknown(data) {
+		return nil
+	}
+	resourceStruct, err := r.client.Firewall().GetNAT(ctx, data.Id.ValueString())
+	if err != nil {
+		return err
+	}
+	remote, err := convertNATStructToSchema(resourceStruct)
+	if err != nil {
+		return err
+	}
+	remote.Id = data.Id
+	tools.ResolveUnknown(data, remote)
+	return nil
 }
 
 func (r *natResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
