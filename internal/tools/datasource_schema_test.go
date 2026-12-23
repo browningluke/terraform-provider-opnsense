@@ -17,6 +17,7 @@ func TestDataSourceSchemaFromResource(t *testing.T) {
 			"secret": schema.StringAttribute{Optional: true, Sensitive: true},
 			"on":     schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(true)},
 			"tags":   schema.SetAttribute{Optional: true, ElementType: types.StringType},
+			"params": schema.MapAttribute{Optional: true, Sensitive: true, ElementType: types.StringType},
 			"group": schema.SingleNestedAttribute{
 				Optional: true,
 				Attributes: map[string]schema.Attribute{
@@ -43,6 +44,9 @@ func TestDataSourceSchemaFromResource(t *testing.T) {
 	if s := ds.Attributes["tags"].(dschema.SetAttribute); !s.Computed || s.ElementType != types.StringType {
 		t.Errorf("tags = %+v, want Computed set of strings", s)
 	}
+	if m := ds.Attributes["params"].(dschema.MapAttribute); !m.Computed || !m.Sensitive || m.ElementType != types.StringType {
+		t.Errorf("params = %+v, want Computed and Sensitive map of strings", m)
+	}
 	g := ds.Attributes["group"].(dschema.SingleNestedAttribute)
 	if !g.Computed {
 		t.Errorf("group not Computed")
@@ -59,6 +63,6 @@ func TestDataSourceSchemaFromResource_UnsupportedPanics(t *testing.T) {
 		}
 	}()
 	DataSourceSchemaFromResource(schema.Schema{Attributes: map[string]schema.Attribute{
-		"m": schema.MapAttribute{Optional: true, ElementType: types.StringType},
+		"n": schema.ListNestedAttribute{Optional: true, NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{}}},
 	}})
 }
