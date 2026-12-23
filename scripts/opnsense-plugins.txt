@@ -6,3 +6,4 @@ os-ddclient
 os-frr
 os-haproxy
 os-mdns-repeater
+os-redis
