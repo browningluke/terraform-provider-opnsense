@@ -18,7 +18,9 @@ import (
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/dyndns"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/firewall"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/haproxy"
+	"github.com/browningluke/terraform-provider-opnsense/internal/service/hostdiscovery"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/hwprobe"
+	"github.com/browningluke/terraform-provider-opnsense/internal/service/ids"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/interfaces"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/ipsec"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/kea"
@@ -334,7 +336,9 @@ func (p *opnsenseProvider) Resources(ctx context.Context) []func() resource.Reso
 		unbound.Resources(ctx),
 		wireguard.Resources(ctx),
 		haproxy.Resources(ctx),
+		hostdiscovery.Resources(ctx),
 		hwprobe.Resources(ctx),
+		ids.Resources(ctx),
 	}
 
 	var resources []func() resource.Resource
@@ -374,7 +378,9 @@ func (p *opnsenseProvider) DataSources(ctx context.Context) []func() datasource.
 		unbound.DataSources(ctx),
 		wireguard.DataSources(ctx),
 		haproxy.DataSources(ctx),
+		hostdiscovery.DataSources(ctx),
 		hwprobe.DataSources(ctx),
+		ids.DataSources(ctx),
 	}
 
 	var dataSources []func() datasource.DataSource
