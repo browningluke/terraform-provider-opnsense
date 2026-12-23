@@ -2,6 +2,7 @@ package hwprobe_test
 
 import (
 	"fmt"
+	"os"
 	"regexp"
 	"testing"
 
@@ -10,6 +11,9 @@ import (
 )
 
 func hwprobePreCheck(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("TF_ACC not set")
+	}
 	acctest.PluginPreCheck(t, "os-hw-probe", "/api/hwprobe/general/get")
 }
 
