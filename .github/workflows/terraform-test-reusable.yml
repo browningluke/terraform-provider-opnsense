@@ -84,7 +84,7 @@ jobs:
               "network": ["dhcrelay", "dnsmasq", "dyndns", "interfaces", "kea",
                           "routes", "routing"],
               "other": ["auth", "caddy", "captiveportal", "core", "cron", "diagnostics",
-                        "haproxy", "mdnsrepeater", "monit", "openvpn", "quagga",
+                        "firewallmap", "haproxy", "mdnsrepeater", "monit", "openvpn", "quagga",
                         "syslog", "trafficshaper", "trust", "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
