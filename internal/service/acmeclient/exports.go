@@ -14,6 +14,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		generic.NewResource(accountDefinition),
 		generic.NewResource(validationDefinition),
 		generic.NewResource(actionDefinition),
+		generic.NewResource(certificateDefinition),
 	}
 }
 
@@ -23,5 +24,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		generic.NewDataSource(accountDefinition),
 		generic.NewDataSource(validationDefinition),
 		generic.NewDataSource(actionDefinition),
+		generic.NewDataSource(certificateDefinition),
 	}
 }
