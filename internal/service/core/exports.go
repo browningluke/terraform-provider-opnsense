@@ -12,6 +12,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		generic.NewResource(tunableDefinition),
 		generic.NewSingletonResource(hasyncDefinition),
+		generic.NewSingletonResource(firmwareSettingsDefinition),
 	}
 }
 
@@ -19,5 +20,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		generic.NewDataSource(tunableDefinition),
 		newHasyncDataSource,
+		generic.NewDataSource(firmwareSettingsDefinition),
 	}
 }
