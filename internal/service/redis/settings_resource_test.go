@@ -17,6 +17,9 @@ import (
 )
 
 func redisPreCheck(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("TF_ACC not set")
+	}
 	acctest.PluginPreCheck(t, "os-redis", "/api/redis/settings/get")
 }
 
