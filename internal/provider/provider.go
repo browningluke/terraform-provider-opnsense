@@ -17,6 +17,7 @@ import (
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/dnsmasq"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/dyndns"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/firewall"
+	"github.com/browningluke/terraform-provider-opnsense/internal/service/firewallmap"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/haproxy"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/hwprobe"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/ids"
@@ -335,6 +336,7 @@ func (p *opnsenseProvider) Resources(ctx context.Context) []func() resource.Reso
 		trust.Resources(ctx),
 		unbound.Resources(ctx),
 		wireguard.Resources(ctx),
+		firewallmap.Resources(ctx),
 		haproxy.Resources(ctx),
 		hwprobe.Resources(ctx),
 	}
@@ -376,6 +378,7 @@ func (p *opnsenseProvider) DataSources(ctx context.Context) []func() datasource.
 		trust.DataSources(ctx),
 		unbound.DataSources(ctx),
 		wireguard.DataSources(ctx),
+		firewallmap.DataSources(ctx),
 		haproxy.DataSources(ctx),
 		hwprobe.DataSources(ctx),
 	}
