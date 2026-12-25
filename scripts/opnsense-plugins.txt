@@ -5,6 +5,7 @@ os-caddy
 os-ddclient
 os-frr
 os-haproxy
+os-hw-probe
 os-mdns-repeater
 os-ntopng
 os-redis
