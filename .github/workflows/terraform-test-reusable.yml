@@ -83,10 +83,10 @@ jobs:
               # neither shard is about twice as long as the dedicated ones.
               "network": ["dhcrelay", "dnsmasq", "dyndns", "interfaces", "kea",
                           "routes", "routing"],
-              "other": ["auth", "caddy", "captiveportal", "core", "cron", "diagnostics",
-                        "haproxy", "hwprobe", "ids", "mdnsrepeater", "monit", "ntopng",
-                        "openvpn", "quagga", "redis", "syslog", "trafficshaper",
-                        "trust", "wireguard"],
+              "other": ["acmeclient", "auth", "caddy", "captiveportal", "core", "cron",
+                        "diagnostics", "haproxy", "hwprobe", "ids", "mdnsrepeater",
+                        "monit", "ntopng", "openvpn", "quagga", "redis", "syslog",
+                        "trafficshaper", "trust", "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
           EXTRA_OTHER = ["./internal/provider/...", "./internal/tools/...",

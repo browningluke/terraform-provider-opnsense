@@ -216,11 +216,11 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 
 | Plugin/Controller/Resource     | Resource | Data Source |
 |--------------------------------|----------|-------------|
-| `Acmeclient/Settings`          | ❌        | ❌           |
-| `Acmeclient/Account`           | ❌        | ❌           |
-| `Acmeclient/Validation`        | ❌        | ❌           |
-| `Acmeclient/Certificates`      | ❌        | ❌           |
-| `Acmeclient/Action`            | ❌        | ❌           |
+| `Acmeclient/Settings`          | ✅        | ✅           |
+| `Acmeclient/Account`           | ✅        | ✅           |
+| `Acmeclient/Validation`        | ✅        | ✅           |
+| `Acmeclient/Certificates`      | ✅        | ✅           |
+| `Acmeclient/Action`            | ✅        | ✅           |
 | `Caddy/General`                | ✅        | ✅           |
 | `Caddy/Domain`                 | ✅        | ✅           |
 | `Caddy/Subdomain`              | ✅        | ✅           |
