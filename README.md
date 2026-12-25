@@ -113,6 +113,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Dhcrelay/Settings/Relay`        | ✅        | ✅           |
 | `Diagnostics/Interface`          |          | ✅           |
 | `Diagnostics/Netflow`            | ✅        |             |
+| `Diagnostics/Systemhealth`       | ✅        | ✅           |
 | `Diagnostics/Lvtemplate`         | ❌        | ❌           |
 | `Diagnostics/Lvtemplate/Item`    | ❌        | ❌           |
 | `Dnsmasq/Settings`               | ✅        | ✅           |
