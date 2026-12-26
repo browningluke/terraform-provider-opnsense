@@ -33,13 +33,15 @@ type dhcpv6SubnetResourceModel struct {
 	SubnetId      types.Int64  `tfsdk:"subnet_id"`
 	Options       types.Set    `tfsdk:"options"`
 
+	subnetDdnsModel
+
 	Description types.String `tfsdk:"description"`
 
 	Id types.String `tfsdk:"id"`
 }
 
 func dhcpv6SubnetResourceSchema() schema.Schema {
-	return schema.Schema{
+	s := schema.Schema{
 		MarkdownDescription: "Configure DHCPv6 subnets for Kea.",
 
 		Attributes: map[string]schema.Attribute{
@@ -108,6 +110,8 @@ func dhcpv6SubnetResourceSchema() schema.Schema {
 			},
 		},
 	}
+	subnetDdnsAttributes(s.Attributes, "8.b.d.0.1.0.0.2.ip6.arpa.")
+	return s
 }
 
 func convertDhcpv6SubnetSchemaToStruct(d *dhcpv6SubnetResourceModel) (*kea.SubnetV6, error) {
@@ -127,6 +131,19 @@ func convertDhcpv6SubnetSchemaToStruct(d *dhcpv6SubnetResourceModel) (*kea.Subne
 		SubnetId:              int64OrUnset(d.SubnetId),
 		Option:                setPtr(d.Options),
 		Description:           d.Description.ValueString(),
+
+		DdnsForwardZone:            d.DdnsForwardZone.ValueStringPointer(),
+		DdnsReverseZone:            d.DdnsReverseZone.ValueStringPointer(),
+		DdnsQualifyingSuffix:       d.DdnsQualifyingSuffix.ValueStringPointer(),
+		DdnsDnsServer:              d.DdnsDnsServer.ValueStringPointer(),
+		DdnsDnsPort:                int64Ptr(d.DdnsDnsPort),
+		DdnsDomainKeyName:          d.DdnsDomainKeyName.ValueStringPointer(),
+		DdnsDomainKeySecret:        d.DdnsDomainKeySecret.ValueStringPointer(),
+		DdnsDomainKeyAlgorithm:     selectedMapPtr(d.DdnsDomainKeyAlgorithm),
+		DdnsOverrideNoUpdate:       boolPtr(d.DdnsOverrideNoUpdate),
+		DdnsOverrideClientUpdate:   boolPtr(d.DdnsOverrideClientUpdate),
+		DdnsUpdateOnRenew:          boolPtr(d.DdnsUpdateOnRenew),
+		DdnsConflictResolutionMode: selectedMapPtr(d.DdnsConflictResolutionMode),
 	}, nil
 }
 
@@ -146,5 +163,20 @@ func convertDhcpv6SubnetStructToSchema(d *kea.SubnetV6) (*dhcpv6SubnetResourceMo
 		ValidLifetime: types.Int64Value(tools.StringToInt64(deref(d.ValidLifetime))),
 		SubnetId:      types.Int64Value(tools.StringToInt64(d.SubnetId)),
 		Options:       tools.StringSliceToSet(deref(d.Option)),
+
+		subnetDdnsModel: subnetDdnsModel{
+			DdnsForwardZone:            types.StringValue(deref(d.DdnsForwardZone)),
+			DdnsReverseZone:            types.StringValue(deref(d.DdnsReverseZone)),
+			DdnsQualifyingSuffix:       types.StringValue(deref(d.DdnsQualifyingSuffix)),
+			DdnsDnsServer:              types.StringValue(deref(d.DdnsDnsServer)),
+			DdnsDnsPort:                types.Int64Value(tools.StringToInt64(deref(d.DdnsDnsPort))),
+			DdnsDomainKeyName:          types.StringValue(deref(d.DdnsDomainKeyName)),
+			DdnsDomainKeySecret:        types.StringValue(deref(d.DdnsDomainKeySecret)),
+			DdnsDomainKeyAlgorithm:     types.StringValue(string(deref(d.DdnsDomainKeyAlgorithm))),
+			DdnsOverrideNoUpdate:       types.BoolValue(tools.StringToBool(deref(d.DdnsOverrideNoUpdate))),
+			DdnsOverrideClientUpdate:   types.BoolValue(tools.StringToBool(deref(d.DdnsOverrideClientUpdate))),
+			DdnsUpdateOnRenew:          types.BoolValue(tools.StringToBool(deref(d.DdnsUpdateOnRenew))),
+			DdnsConflictResolutionMode: types.StringValue(string(deref(d.DdnsConflictResolutionMode))),
+		},
 	}, nil
 }

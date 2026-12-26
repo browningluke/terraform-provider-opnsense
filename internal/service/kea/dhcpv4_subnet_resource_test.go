@@ -239,3 +239,83 @@ resource "opnsense_kea_dhcpv4_subnet" "test" {
 }
 `, fields) + dataSourceConfig("opnsense_kea_dhcpv4_subnet")
 }
+
+// Thomas's go#146 finding: an update that doesn't mention the ddns_*
+// attributes must keep them (step 3 changes only the description).
+func TestAccKeaDhcpv4SubnetResource_Ddns(t *testing.T) {
+	const res = "opnsense_kea_dhcpv4_subnet.test"
+	set := `
+  ddns_forward_zone             = "home.arpa."
+  ddns_reverse_zone             = "217.168.192.in-addr.arpa."
+  ddns_qualifying_suffix        = "home.arpa."
+  ddns_dns_server               = "192.0.2.53"
+  ddns_dns_port                 = 5353
+  ddns_domain_key_name          = "tf-acc-key"
+  ddns_domain_key_secret        = "c2VjcmV0c2VjcmV0c2VjcmV0"
+  ddns_domain_key_algorithm     = "hmac-sha256"
+  ddns_override_no_update       = true
+  ddns_override_client_update   = true
+  ddns_update_on_renew          = true
+  ddns_conflict_resolution_mode = "no-check-with-dhcid"`
+	checks := resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr(res, "ddns_forward_zone", "home.arpa."),
+		resource.TestCheckResourceAttr(res, "ddns_reverse_zone", "217.168.192.in-addr.arpa."),
+		resource.TestCheckResourceAttr(res, "ddns_qualifying_suffix", "home.arpa."),
+		resource.TestCheckResourceAttr(res, "ddns_dns_server", "192.0.2.53"),
+		resource.TestCheckResourceAttr(res, "ddns_dns_port", "5353"),
+		resource.TestCheckResourceAttr(res, "ddns_domain_key_name", "tf-acc-key"),
+		resource.TestCheckResourceAttr(res, "ddns_domain_key_secret", "c2VjcmV0c2VjcmV0c2VjcmV0"),
+		resource.TestCheckResourceAttr(res, "ddns_domain_key_algorithm", "hmac-sha256"),
+		resource.TestCheckResourceAttr(res, "ddns_override_no_update", "true"),
+		resource.TestCheckResourceAttr(res, "ddns_override_client_update", "true"),
+		resource.TestCheckResourceAttr(res, "ddns_update_on_renew", "true"),
+		resource.TestCheckResourceAttr(res, "ddns_conflict_resolution_mode", "no-check-with-dhcid"),
+		checkDataSourcePairs("opnsense_kea_dhcpv4_subnet", "ddns_forward_zone", "ddns_reverse_zone", "ddns_qualifying_suffix", "ddns_dns_server",
+			"ddns_dns_port", "ddns_domain_key_name", "ddns_domain_key_algorithm", "ddns_override_no_update", "ddns_override_client_update",
+			"ddns_update_on_renew", "ddns_conflict_resolution_mode", "description"),
+	)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: testAccDhcpv4SubnetDdnsConfig("first", set), Check: checks},
+			{ResourceName: res, ImportState: true, ImportStateVerify: true},
+			{Config: testAccDhcpv4SubnetDdnsConfig("second", ""), Check: checks},
+			{
+				Config: testAccDhcpv4SubnetDdnsConfig("second", `
+  ddns_forward_zone             = ""
+  ddns_reverse_zone             = ""
+  ddns_qualifying_suffix        = ""
+  ddns_dns_server               = ""
+  ddns_dns_port                 = -1
+  ddns_domain_key_name          = ""
+  ddns_domain_key_secret        = ""
+  ddns_domain_key_algorithm     = ""
+  ddns_override_no_update       = false
+  ddns_override_client_update   = false
+  ddns_update_on_renew          = false
+  ddns_conflict_resolution_mode = ""`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(res, "ddns_forward_zone", ""),
+					resource.TestCheckResourceAttr(res, "ddns_dns_port", "-1"),
+					resource.TestCheckResourceAttr(res, "ddns_domain_key_secret", ""),
+					resource.TestCheckResourceAttr(res, "ddns_update_on_renew", "false"),
+					resource.TestCheckResourceAttr(res, "ddns_conflict_resolution_mode", ""),
+				),
+			},
+			{
+				Config:           testAccDhcpv4SubnetDdnsConfig("second", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+			},
+		},
+	})
+}
+
+func testAccDhcpv4SubnetDdnsConfig(description, fields string) string {
+	return fmt.Sprintf(`
+resource "opnsense_kea_dhcpv4_subnet" "test" {
+  subnet      = "192.168.217.0/24"
+  description = %q%s
+}
+`, description, fields) + dataSourceConfig("opnsense_kea_dhcpv4_subnet")
+}

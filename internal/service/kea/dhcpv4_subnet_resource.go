@@ -84,6 +84,7 @@ func upgradeDhcpv4SubnetState(ctx context.Context) map[int64]resource.StateUpgra
 					ClasslessStaticRoutes: types.SetNull(types.ObjectType{AttrTypes: keaClasslessStaticRouteTypes}),
 					V6OnlyPreferred:       types.Int64Null(),
 					V4Dnr:                 types.StringNull(),
+					subnetDdnsModel:       subnetDdnsNull(),
 				}
 				resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 			},
