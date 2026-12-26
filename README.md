@@ -143,7 +143,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Interfaces/Bridge`              | ✅        | ✅           |
 | `Interfaces/Gif`                 | ✅        | ✅           |
 | `Interfaces/Gre`                 | ✅        | ✅           |
-| `Interfaces/Lagg`                | ❌        | ❌           |
+| `Interfaces/Lagg`                | ✅        | ✅           |
 | `Interfaces/Loopback`            | ✅        | ✅           |
 | `Interfaces/Neighbor`            | ✅        | ✅           |
 | `Interfaces/Overview`            |          | ✅           |
