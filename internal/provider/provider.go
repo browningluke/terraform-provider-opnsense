@@ -8,6 +8,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/acmeclient"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/auth"
+	"github.com/browningluke/terraform-provider-opnsense/internal/service/bind"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/caddy"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/captiveportal"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/core"
@@ -324,6 +325,7 @@ func (p *opnsenseProvider) Resources(ctx context.Context) []func() resource.Reso
 		captiveportal.Resources(ctx),
 		ipsec.Resources(ctx),
 		acmeclient.Resources(ctx),
+		bind.Resources(ctx),
 		caddy.Resources(ctx),
 		cron.Resources(ctx),
 		kea.Resources(ctx),
@@ -369,6 +371,7 @@ func (p *opnsenseProvider) DataSources(ctx context.Context) []func() datasource.
 		captiveportal.DataSources(ctx),
 		ipsec.DataSources(ctx),
 		acmeclient.DataSources(ctx),
+		bind.DataSources(ctx),
 		caddy.DataSources(ctx),
 		cron.DataSources(ctx),
 		kea.DataSources(ctx),
