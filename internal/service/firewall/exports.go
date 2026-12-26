@@ -16,7 +16,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newFilterResource,
 		newGroupResource,
 		newNptResource,
-		newNATResource,
+		generic.NewResource(natDefinition),
 		newNATOneToOneResource,
 		newNATPortForwardResource,
 	}
@@ -30,7 +30,7 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		newFilterDataSource,
 		newGroupDataSource,
 		newNptDataSource,
-		newNATDataSource,
+		generic.NewDataSource(natDefinition),
 		newNATOneToOneDataSource,
 		newNATPortForwardDataSource,
 	}
