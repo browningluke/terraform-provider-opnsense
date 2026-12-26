@@ -137,6 +137,8 @@ jobs:
   test:
     name: test (${{ matrix.name }})
     runs-on: ubuntu-latest
+    # The slowest shard has taken up to 41 minutes; the default is 360.
+    timeout-minutes: 90
     needs:
       - build
       - opnsense-image
@@ -171,10 +173,12 @@ jobs:
           path-exclude /usr/share/man/*
           path-exclude /usr/share/info/*
           EOF
+      # A runner once hung here for 30+ minutes; fail fast so the shard can be rerun.
       - name: Install qemu
+        timeout-minutes: 10
         run: |
-          sudo apt-get update
-          sudo apt-get install -y qemu-system-x86 qemu-utils
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y qemu-system-x86 qemu-utils
       # A cut-off artifact download once left the VM at iPXE "Nothing to boot". qemu-img check
       # fails when the image is short by a cluster (64 KiB) or more; fetch it once more if so.
       - name: Check OPNsense image
@@ -261,7 +265,7 @@ jobs:
         run: python3 scripts/configure-opnsense.py
       - name: Run terraform tests
         run: |
-          env TF_ACC=1 go test -v -p 1 -timeout 120m ${{ matrix.packages }}
+          env TF_ACC=1 go test -v -p 1 -timeout 80m ${{ matrix.packages }}
       - name: Show OPNsense console
         if: failure()
         run: tail -n 100 /tmp/opnsense-console.log || true
