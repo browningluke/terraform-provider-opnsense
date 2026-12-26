@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/browningluke/opnsense-go/pkg/unbound"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func TestConvertSettingsStatsBelowNxDomain(t *testing.T) {
@@ -25,9 +26,14 @@ func TestConvertSettingsStatsBelowNxDomain(t *testing.T) {
 		t.Errorf("round trip mismatch: stats %q belownxdomain %q", out.General.Stats, out.Advanced.BelowNxDomain)
 	}
 
-	// Empty belownxdomain falls back to the model default (true).
-	def, _ := convertSettingsStructToSchema(&unbound.SettingsMonad{})
-	if !def.Advanced.BelowNxDomain.ValueBool() {
-		t.Errorf("expected below_nxdomain default true")
+	// Unset (unknown) values are sent empty, so the client omits them.
+	model.General.EnableStatistics = types.BoolUnknown()
+	model.Advanced.BelowNxDomain = types.BoolUnknown()
+	out, err = convertSettingsSchemaToStruct(model)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if out.General.Stats != "" || out.Advanced.BelowNxDomain != "" {
+		t.Errorf("unset values sent: stats %q belownxdomain %q", out.General.Stats, out.Advanced.BelowNxDomain)
 	}
 }
