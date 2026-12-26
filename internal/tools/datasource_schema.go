@@ -48,6 +48,13 @@ func dataSourceAttribute(name string, a schema.Attribute, reqd bool) dschema.Att
 			nested[n] = dataSourceAttribute(name+"."+n, na, false)
 		}
 		return dschema.SingleNestedAttribute{MarkdownDescription: desc, Computed: comp, Required: reqd, Sensitive: v.Sensitive, Attributes: nested}
+	case schema.SetNestedAttribute:
+		nested := map[string]dschema.Attribute{}
+		for n, na := range v.NestedObject.Attributes {
+			nested[n] = dataSourceAttribute(name+"."+n, na, false)
+		}
+		return dschema.SetNestedAttribute{MarkdownDescription: desc, Computed: comp, Required: reqd, Sensitive: v.Sensitive,
+			NestedObject: dschema.NestedAttributeObject{Attributes: nested}}
 	default:
 		panic(fmt.Sprintf("DataSourceSchemaFromResource: attribute %q has unsupported type %T", name, a))
 	}

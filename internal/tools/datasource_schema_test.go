@@ -24,6 +24,12 @@ func TestDataSourceSchemaFromResource(t *testing.T) {
 					"port": schema.Int64Attribute{Optional: true, MarkdownDescription: "the port"},
 				},
 			},
+			"routes": schema.SetNestedAttribute{
+				Optional: true,
+				NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+					"via": schema.StringAttribute{Required: true},
+				}},
+			},
 		},
 	}
 
@@ -53,6 +59,10 @@ func TestDataSourceSchemaFromResource(t *testing.T) {
 	}
 	if p := g.Attributes["port"].(dschema.Int64Attribute); !p.Computed || p.Required || p.MarkdownDescription != "the port" {
 		t.Errorf("group.port = %+v, want Computed with description", p)
+	}
+	r := ds.Attributes["routes"].(dschema.SetNestedAttribute)
+	if v := r.NestedObject.Attributes["via"].(dschema.StringAttribute); !r.Computed || !v.Computed || v.Required {
+		t.Errorf("routes = %+v, want Computed set with Computed via", r)
 	}
 }
 
