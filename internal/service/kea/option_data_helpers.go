@@ -8,6 +8,7 @@ import (
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -23,6 +24,50 @@ func keaComputedString(desc string, v ...validator.String) schema.StringAttribut
 	return schema.StringAttribute{MarkdownDescription: desc, Optional: true, Computed: true,
 		PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 		Validators:    v}
+}
+
+func keaComputedList(desc string) schema.ListAttribute {
+	return schema.ListAttribute{MarkdownDescription: desc, Optional: true, Computed: true, ElementType: types.StringType,
+		PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()}}
+}
+
+func keaStaticRoutesAttribute() schema.SetNestedAttribute {
+	return schema.SetNestedAttribute{
+		MarkdownDescription: "Static routes that the client should install in its routing cache.",
+		Optional:            true,
+		Computed:            true,
+		PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
+		NestedObject: schema.NestedAttributeObject{
+			Attributes: map[string]schema.Attribute{
+				"destination_ip": schema.StringAttribute{MarkdownDescription: "Destination IP address for static route.", Required: true},
+				"router_ip":      schema.StringAttribute{MarkdownDescription: "Gateway IP for static route.", Required: true},
+			},
+		},
+	}
+}
+
+// OPNsense stores static routes as "dest,router;dest,router".
+func staticRoutesToString(set types.Set) string {
+	var routes []staticRouteModel
+	set.ElementsAs(context.Background(), &routes, false)
+	pieces := make([]string, 0, len(routes))
+	for _, r := range routes {
+		pieces = append(pieces, r.DestinationIp.ValueString()+","+r.RouterIp.ValueString())
+	}
+	return strings.Join(pieces, ";")
+}
+
+func staticRoutesFromString(s string) types.Set {
+	routes := []staticRouteModel{}
+	for _, item := range strings.Split(s, ";") {
+		dest, router, ok := strings.Cut(item, ",")
+		if !ok {
+			continue
+		}
+		routes = append(routes, staticRouteModel{DestinationIp: types.StringValue(dest), RouterIp: types.StringValue(router)})
+	}
+	v, _ := types.SetValueFrom(context.Background(), types.ObjectType{AttrTypes: keaStaticRouteTypes}, routes)
+	return v
 }
 
 // classlessStaticRouteModel is one option 121 route.
