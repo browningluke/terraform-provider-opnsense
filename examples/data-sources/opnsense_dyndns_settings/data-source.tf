@@ -1,1 +1,1 @@
-data "opnsense_dyndns_settings" "settings" {}
+data "opnsense_dyndns_settings" "this" {}
