@@ -6,7 +6,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/kea"
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
-	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -26,6 +26,12 @@ type dhcpv6SubnetResourceModel struct {
 
 	DnsServers   types.Set  `tfsdk:"dns_servers"`
 	DomainSearch types.List `tfsdk:"domain_search"`
+
+	AutoCollect   types.Bool   `tfsdk:"auto_collect"`
+	V6Dnr         types.String `tfsdk:"v6_dnr"`
+	ValidLifetime types.Int64  `tfsdk:"valid_lifetime"`
+	SubnetId      types.Int64  `tfsdk:"subnet_id"`
+	Options       types.Set    `tfsdk:"options"`
 
 	Description types.String `tfsdk:"description"`
 
@@ -80,6 +86,13 @@ func dhcpv6SubnetResourceSchema() schema.Schema {
 				ElementType:         types.StringType,
 				Default:             listdefault.StaticValue(tools.EmptyListValue(types.StringType)),
 			},
+			"auto_collect": keaComputedBool("Automatically update option data for relevant attributes such as dns servers when applying settings from the gui."),
+			"v6_dnr":       keaComputedString("DNR (Discovery of Network-designated Resolvers) option content, only single backslashes required. See the Kea documentation for option `v6-dnr` to understand the syntax."),
+			"valid_lifetime": keaComputedInt64("Valid lifetime for this subnet scope, in seconds. `-1` inherits the Kea DHCPv6 `valid_lifetime`.",
+				int64validator.AtLeast(-1)),
+			"subnet_id": keaComputedInt64("ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7, which have no subnet IDs.",
+				int64validator.Any(int64validator.OneOf(-1), int64validator.Between(1, 4294967294))),
+			"options": keaComputedSet("Select custom DHCPv6 options (`opnsense_kea_dhcpv6_option` IDs) to offer to the clients."),
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Optional description.",
 				Optional:            true,
@@ -97,54 +110,6 @@ func dhcpv6SubnetResourceSchema() schema.Schema {
 	}
 }
 
-func dhcpv6SubnetDataSourceSchema() dschema.Schema {
-	return dschema.Schema{
-		MarkdownDescription: "Configure DHCPv6 subnets for Kea.",
-
-		Attributes: map[string]dschema.Attribute{
-			"id": dschema.StringAttribute{
-				MarkdownDescription: "UUID of the subnet.",
-				Required:            true,
-			},
-			"subnet": dschema.StringAttribute{
-				MarkdownDescription: "IPv6 Subnet.",
-				Computed:            true,
-			},
-			"allocator": dschema.StringAttribute{
-				MarkdownDescription: "Address allocator in use.",
-				Computed:            true,
-			},
-			"pd_allocator": dschema.StringAttribute{
-				MarkdownDescription: "Prefix delegation allocator in use.",
-				Computed:            true,
-			},
-			"pools": dschema.SetAttribute{
-				MarkdownDescription: "Set of address pools.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"interface": dschema.StringAttribute{
-				MarkdownDescription: "Interface to listen on.",
-				Computed:            true,
-			},
-			"dns_servers": dschema.SetAttribute{
-				MarkdownDescription: "DNS servers offered.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"domain_search": dschema.ListAttribute{
-				MarkdownDescription: "Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"description": dschema.StringAttribute{
-				MarkdownDescription: "Optional description.",
-				Computed:            true,
-			},
-		},
-	}
-}
-
 func convertDhcpv6SubnetSchemaToStruct(d *dhcpv6SubnetResourceModel) (*kea.SubnetV6, error) {
 	return &kea.SubnetV6{
 		Subnet:      d.Subnet.ValueString(),
@@ -155,8 +120,13 @@ func convertDhcpv6SubnetSchemaToStruct(d *dhcpv6SubnetResourceModel) (*kea.Subne
 		OptionData: kea.OptionDataV6{
 			DomainNameServers: tools.SetToStringSlice(d.DnsServers),
 			DomainSearch:      tools.ListToStringSlice(d.DomainSearch),
+			V6Dnr:             d.V6Dnr.ValueStringPointer(),
 		},
-		Description: d.Description.ValueString(),
+		OptionDataAutoCollect: tools.BoolToString(d.AutoCollect.ValueBool()),
+		ValidLifetime:         int64Ptr(d.ValidLifetime),
+		SubnetId:              int64OrUnset(d.SubnetId),
+		Option:                setPtr(d.Options),
+		Description:           d.Description.ValueString(),
 	}, nil
 }
 
@@ -170,5 +140,11 @@ func convertDhcpv6SubnetStructToSchema(d *kea.SubnetV6) (*dhcpv6SubnetResourceMo
 		DnsServers:   tools.StringSliceToSet(d.OptionData.DomainNameServers),
 		DomainSearch: tools.StringSliceToList(d.OptionData.DomainSearch),
 		Description:  types.StringValue(d.Description),
+
+		AutoCollect:   types.BoolValue(tools.StringToBool(d.OptionDataAutoCollect)),
+		V6Dnr:         types.StringValue(deref(d.OptionData.V6Dnr)),
+		ValidLifetime: types.Int64Value(tools.StringToInt64(deref(d.ValidLifetime))),
+		SubnetId:      types.Int64Value(tools.StringToInt64(d.SubnetId)),
+		Options:       tools.StringSliceToSet(deref(d.Option)),
 	}, nil
 }

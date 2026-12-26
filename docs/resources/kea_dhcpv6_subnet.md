@@ -56,12 +56,17 @@ resource "opnsense_kea_dhcpv6_subnet" "example" {
 ### Optional
 
 - `allocator` (String) Address allocator to use. Defaults to `""`.
+- `auto_collect` (Boolean) Automatically update option data for relevant attributes such as dns servers when applying settings from the gui.
 - `description` (String) Optional description.
 - `dns_servers` (Set of String) DNS servers to offer. Defaults to `[]`.
 - `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.
 - `interface` (String) Interface to listen on. Defaults to `""`.
+- `options` (Set of String) Select custom DHCPv6 options (`opnsense_kea_dhcpv6_option` IDs) to offer to the clients.
 - `pd_allocator` (String) Prefix delegation allocator. Defaults to `""`.
 - `pools` (Set of String) Set of address pools (e.g. `"2001:db8::100 - 2001:db8::200"`). Defaults to `[]`.
+- `subnet_id` (Number) ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7, which have no subnet IDs.
+- `v6_dnr` (String) DNR (Discovery of Network-designated Resolvers) option content, only single backslashes required. See the Kea documentation for option `v6-dnr` to understand the syntax.
+- `valid_lifetime` (Number) Valid lifetime for this subnet scope, in seconds. `-1` inherits the Kea DHCPv6 `valid_lifetime`.
 
 ### Read-Only
 
