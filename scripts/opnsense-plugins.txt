@@ -8,5 +8,6 @@ os-frr
 os-haproxy
 os-hw-probe
 os-mdns-repeater
+os-node_exporter
 os-ntopng
 os-redis
