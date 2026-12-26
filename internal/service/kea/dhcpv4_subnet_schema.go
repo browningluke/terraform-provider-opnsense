@@ -58,13 +58,15 @@ type dhcpv4SubnetResourceModel struct {
 	V6OnlyPreferred       types.Int64  `tfsdk:"v6_only_preferred"`
 	V4Dnr                 types.String `tfsdk:"v4_dnr"`
 
+	subnetDdnsModel
+
 	Description types.String `tfsdk:"description"`
 
 	Id types.String `tfsdk:"id"`
 }
 
 func dhcpv4SubnetResourceSchema() schema.Schema {
-	return schema.Schema{
+	s := schema.Schema{
 		MarkdownDescription: "Configure DHCPv4 subnets for Kea.",
 		Version:             1,
 
@@ -214,6 +216,8 @@ func dhcpv4SubnetResourceSchema() schema.Schema {
 			},
 		},
 	}
+	subnetDdnsAttributes(s.Attributes, "200.10.10.in-addr.arpa.")
+	return s
 }
 
 func convertDhcpv4SubnetSchemaToStruct(d *dhcpv4SubnetResourceModel) (*kea.SubnetV4, error) {
@@ -261,6 +265,19 @@ func convertDhcpv4SubnetSchemaToStruct(d *dhcpv4SubnetResourceModel) (*kea.Subne
 		MatchData:     d.MatchData.ValueStringPointer(),
 		SubnetId:      int64OrUnset(d.SubnetId),
 		Description:   d.Description.ValueString(),
+
+		DdnsForwardZone:            d.DdnsForwardZone.ValueStringPointer(),
+		DdnsReverseZone:            d.DdnsReverseZone.ValueStringPointer(),
+		DdnsQualifyingSuffix:       d.DdnsQualifyingSuffix.ValueStringPointer(),
+		DdnsDnsServer:              d.DdnsDnsServer.ValueStringPointer(),
+		DdnsDnsPort:                int64Ptr(d.DdnsDnsPort),
+		DdnsDomainKeyName:          d.DdnsDomainKeyName.ValueStringPointer(),
+		DdnsDomainKeySecret:        d.DdnsDomainKeySecret.ValueStringPointer(),
+		DdnsDomainKeyAlgorithm:     selectedMapPtr(d.DdnsDomainKeyAlgorithm),
+		DdnsOverrideNoUpdate:       boolPtr(d.DdnsOverrideNoUpdate),
+		DdnsOverrideClientUpdate:   boolPtr(d.DdnsOverrideClientUpdate),
+		DdnsUpdateOnRenew:          boolPtr(d.DdnsUpdateOnRenew),
+		DdnsConflictResolutionMode: selectedMapPtr(d.DdnsConflictResolutionMode),
 	}, nil
 }
 
@@ -293,6 +310,21 @@ func convertDhcpv4SubnetStructToSchema(d *kea.SubnetV4) (*dhcpv4SubnetResourceMo
 		ClasslessStaticRoutes: classlessStaticRoutesFromString(deref(d.OptionData.ClasslessStaticRoute)),
 		V6OnlyPreferred:       types.Int64Value(tools.StringToInt64(deref(d.OptionData.V6OnlyPreferred))),
 		V4Dnr:                 types.StringValue(deref(d.OptionData.V4Dnr)),
+
+		subnetDdnsModel: subnetDdnsModel{
+			DdnsForwardZone:            types.StringValue(deref(d.DdnsForwardZone)),
+			DdnsReverseZone:            types.StringValue(deref(d.DdnsReverseZone)),
+			DdnsQualifyingSuffix:       types.StringValue(deref(d.DdnsQualifyingSuffix)),
+			DdnsDnsServer:              types.StringValue(deref(d.DdnsDnsServer)),
+			DdnsDnsPort:                types.Int64Value(tools.StringToInt64(deref(d.DdnsDnsPort))),
+			DdnsDomainKeyName:          types.StringValue(deref(d.DdnsDomainKeyName)),
+			DdnsDomainKeySecret:        types.StringValue(deref(d.DdnsDomainKeySecret)),
+			DdnsDomainKeyAlgorithm:     types.StringValue(string(deref(d.DdnsDomainKeyAlgorithm))),
+			DdnsOverrideNoUpdate:       types.BoolValue(tools.StringToBool(deref(d.DdnsOverrideNoUpdate))),
+			DdnsOverrideClientUpdate:   types.BoolValue(tools.StringToBool(deref(d.DdnsOverrideClientUpdate))),
+			DdnsUpdateOnRenew:          types.BoolValue(tools.StringToBool(deref(d.DdnsUpdateOnRenew))),
+			DdnsConflictResolutionMode: types.StringValue(string(deref(d.DdnsConflictResolutionMode))),
+		},
 	}
 
 	v, _ := types.SetValue(
@@ -362,6 +394,9 @@ func dhcpv4SubnetResourceSchemaV0() schema.Schema {
 	// Attributes added after schema version 0; their state starts out null.
 	for _, a := range []string{"valid_lifetime", "options", "allocator", "ping_check", "interface", "match_code", "match_encoding",
 		"match_data", "subnet_id", "classless_static_routes", "v6_only_preferred", "v4_dnr"} {
+		delete(previous.Attributes, a)
+	}
+	for _, a := range subnetDdnsAttributeNames {
 		delete(previous.Attributes, a)
 	}
 	return previous
