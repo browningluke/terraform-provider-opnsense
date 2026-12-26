@@ -114,7 +114,7 @@ func TestAccKeaDhcpv6SubnetResource_Fields(t *testing.T) {
 func TestAccKeaDhcpv6SubnetResource_SubnetId(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.MinVersionPreCheck(t, "26.7")
+			acctest.MinVersionPreCheck(t, "26.7.2")
 			acctest.KeaDhcpv6PreCheck(t)
 		},
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,

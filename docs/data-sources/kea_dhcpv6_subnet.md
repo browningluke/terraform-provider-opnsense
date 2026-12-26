@@ -36,6 +36,6 @@ data "opnsense_kea_dhcpv6_subnet" "example" {
 - `pd_allocator` (String) Prefix delegation allocator. Defaults to `""`.
 - `pools` (Set of String) Set of address pools (e.g. `"2001:db8::100 - 2001:db8::200"`). Defaults to `[]`.
 - `subnet` (String) IPv6 Subnet (e.g. `"2001:db8::/64"`).
-- `subnet_id` (Number) ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7, which have no subnet IDs.
+- `subnet_id` (Number) ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7.2, which have no subnet IDs.
 - `v6_dnr` (String) DNR (Discovery of Network-designated Resolvers) option content, only single backslashes required. See the Kea documentation for option `v6-dnr` to understand the syntax.
 - `valid_lifetime` (Number) Valid lifetime for this subnet scope, in seconds. `-1` inherits the Kea DHCPv6 `valid_lifetime`.

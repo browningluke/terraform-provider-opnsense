@@ -90,7 +90,7 @@ func dhcpv6SubnetResourceSchema() schema.Schema {
 			"v6_dnr":       keaComputedString("DNR (Discovery of Network-designated Resolvers) option content, only single backslashes required. See the Kea documentation for option `v6-dnr` to understand the syntax."),
 			"valid_lifetime": keaComputedInt64("Valid lifetime for this subnet scope, in seconds. `-1` inherits the Kea DHCPv6 `valid_lifetime`.",
 				int64validator.AtLeast(-1)),
-			"subnet_id": keaComputedInt64("ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7, which have no subnet IDs.",
+			"subnet_id": keaComputedInt64("ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7.2, which have no subnet IDs.",
 				int64validator.Any(int64validator.OneOf(-1), int64validator.Between(1, 4294967294))),
 			"options": keaComputedSet("Select custom DHCPv6 options (`opnsense_kea_dhcpv6_option` IDs) to offer to the clients."),
 			"description": schema.StringAttribute{

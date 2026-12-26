@@ -181,7 +181,7 @@ func TestAccKeaDhcpv4SubnetResource_Fields(t *testing.T) {
 func TestAccKeaDhcpv4SubnetResource_Fields267(t *testing.T) {
 	const res = "opnsense_kea_dhcpv4_subnet.test"
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.MinVersionPreCheck(t, "26.7") },
+		PreCheck:                 func() { acctest.MinVersionPreCheck(t, "26.7.9") },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
