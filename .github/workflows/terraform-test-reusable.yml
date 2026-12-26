@@ -85,8 +85,8 @@ jobs:
                           "routes", "routing"],
               "other": ["acmeclient", "auth", "caddy", "captiveportal", "core", "cron",
                         "diagnostics", "firewallmap", "haproxy", "hwprobe", "ids",
-                        "mdnsrepeater", "monit", "ntopng", "openvpn", "quagga",
-                        "radvd", "redis", "syslog", "trafficshaper", "trust",
+                        "mdnsrepeater", "monit", "nodeexporter", "ntopng", "openvpn",
+                        "quagga", "radvd", "redis", "syslog", "trafficshaper", "trust",
                         "wireguard"],
           }
           # Non-service packages, tested with "other" on full-suite runs.
