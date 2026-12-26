@@ -9,7 +9,7 @@ on:
       - 'scripts/install-plugins.py'
       - 'scripts/opnsense-plugins.txt'
   schedule:
-    - cron: '0 4 */7 * *'
+    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -17,24 +17,7 @@ permissions:
   actions: write
 
 jobs:
-  delete-cache:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Delete stale OPNsense image caches
-        run: |
-          # Delete by ID: the same key can exist on several refs, and deleting by
-          # key removes them all, so a later delete of that key would fail.
-          gh cache list --repo "$GITHUB_REPOSITORY" --limit 1000 --json id,key,ref \
-            --jq '.[] | select(.key | startswith("opnsense-image-")) | "\(.id) \(.ref) \(.key)"' | \
-            while read -r id ref key; do
-              echo "Deleting cache $id ($ref): $key"
-              gh cache delete "$id" --repo "$GITHUB_REPOSITORY"
-            done
-        env:
-          GH_TOKEN: ${{ github.token }}
-
   opnsense-image:
-    needs: delete-cache
     strategy:
       matrix:
         include:
@@ -50,4 +33,25 @@ jobs:
       opnsense-sha1: ${{ matrix.sha1 }}
       opnsense-target-patch: ${{ matrix.target-patch }}
       artifact-name: opnsense-image-${{ matrix.version }}
+      rebuild: true
 
+  # Runs only after every image built and was cached, so a failed build (e.g. the
+  # patch tripwire after a new OPNsense patch) leaves the last good images in place.
+  delete-old-caches:
+    needs: opnsense-image
+    # Caches saved on another branch aren't readable from main; don't drop main's for them.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete OPNsense image caches older than this run
+        run: |
+          # Delete by ID: the same key can exist on several refs, and deleting by
+          # key removes them all, so a later delete of that key would fail.
+          gh cache list --repo "$GITHUB_REPOSITORY" --limit 1000 --json id,key,ref \
+            --jq '.[] | select(.key | startswith("opnsense-image-")) | select(.key | test("-${{ github.run_id }}-[0-9]+$") | not) | "\(.id) \(.ref) \(.key)"' | \
+            while read -r id ref key; do
+              echo "Deleting cache $id ($ref): $key"
+              gh cache delete "$id" --repo "$GITHUB_REPOSITORY"
+            done
+        env:
+          GH_TOKEN: ${{ github.token }}
