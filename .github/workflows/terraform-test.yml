@@ -15,6 +15,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to main supersedes this run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     uses: ./.github/workflows/terraform-test-reusable.yml
