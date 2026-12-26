@@ -2,17 +2,14 @@
 page_title: "opnsense_node_exporter_settings Resource - terraform-provider-opnsense"
 subcategory: Node Exporter
 description: |-
-  Configure the Prometheus node exporter (os-node_exporter plugin), which exports machine metrics over HTTP on /metrics. It has no authentication or TLS: limit access with the listen address and firewall rules. A collector that is disabled is turned off with --no-collector.<name>; devstat and ntp are off unless enabled.
-  This is a singleton resource: it cannot be created or destroyed, only imported and updated. Import it with the ID node_exporter_settings. Removing it from the configuration only removes it from state.
+  Prometheus node exporter settings (Services > Prometheus Exporter). Requires the os-node_exporter plugin. The exporter serves machine metrics over HTTP on /metrics without authentication or TLS: limit access with listen_address and firewall rules. This is a singleton that always exists, so it must be imported before Terraform manages it (id = "node_exporter_settings"); destroying it only removes it from state.
 ---
 
 # opnsense_node_exporter_settings (Resource)
 
 ~> **Terraform Convention Violation** This resource is a **singleton** — it manages the node exporter settings that already exists in OPNsense and cannot be created or destroyed through Terraform. This violates the standard Terraform resource contract, where a resource is expected to be creatable and destroyable. Use with caution and ensure your team understands the implications described below.
 
-Configure the Prometheus node exporter (os-node_exporter plugin), which exports machine metrics over HTTP on `/metrics`. It has no authentication or TLS: limit access with the listen address and firewall rules. A collector that is disabled is turned off with `--no-collector.<name>`; `devstat` and `ntp` are off unless enabled.
-
-This is a singleton resource: it cannot be created or destroyed, only imported and updated. Import it with the ID `node_exporter_settings`. Removing it from the configuration only removes it from state.
+Prometheus node exporter settings (Services > Prometheus Exporter). Requires the `os-node_exporter` plugin. The exporter serves machine metrics over HTTP on `/metrics` without authentication or TLS: limit access with `listen_address` and firewall rules. This is a singleton that always exists, so it must be imported before Terraform manages it (`id = "node_exporter_settings"`); destroying it only removes it from state.
 
 ## Singleton Behavior
 
@@ -50,23 +47,24 @@ resource "opnsense_node_exporter_settings" "settings" {
 
 ### Optional
 
-- `collector_cpu` (Boolean) Whether to enable the CPU collector (CPU statistics). Defaults to `false`.
-- `collector_devstat` (Boolean) Whether to enable the DEVSTAT collector (device statistics). Defaults to `false`.
-- `collector_exec` (Boolean) Whether to enable the EXEC collector (execution statistics). Defaults to `false`.
-- `collector_filesystem` (Boolean) Whether to enable the FILESYSTEM collector (filesystem statistics). Defaults to `false`.
-- `collector_loadavg` (Boolean) Whether to enable the LOADAVG collector (load average statistics). Defaults to `false`.
-- `collector_meminfo` (Boolean) Whether to enable the MEMINFO collector (memory statistics). Defaults to `false`.
-- `collector_netdev` (Boolean) Whether to enable the NETDEV collector (network interface statistics). Defaults to `false`.
-- `collector_ntp` (Boolean) Whether to enable the NTP collector (NTP statistics). Defaults to `false`.
-- `collector_time` (Boolean) Whether to enable the TIME collector (current time statistics). Defaults to `false`.
-- `collector_zfs` (Boolean) Whether to enable the ZFS collector (ZFS statistics). Defaults to `false`.
-- `enabled` (Boolean) Whether to enable the node_exporter plugin. Defaults to `false`.
-- `listen_address` (String) The node_exporter listen address; `0.0.0.0` listens on all interfaces. Defaults to `0.0.0.0`.
-- `listen_port` (Number) The node_exporter listen port. Defaults to `9100`.
+- `collector_cpu` (Boolean) Enable the CPU collector. Unset keeps the current value.
+- `collector_devstat` (Boolean) Enable the DEVSTAT collector. Unset keeps the current value.
+- `collector_exec` (Boolean) Enable the EXEC collector. Unset keeps the current value.
+- `collector_filesystem` (Boolean) Enable the FILESYSTEM collector. Unset keeps the current value.
+- `collector_interrupts` (Boolean) Enable the INTERRUPTS collector. The plugin stores this flag, but its service template does not use it. Unset keeps the current value.
+- `collector_loadavg` (Boolean) Enable the LOADAVG collector. Unset keeps the current value.
+- `collector_meminfo` (Boolean) Enable the MEMINFO collector. Unset keeps the current value.
+- `collector_netdev` (Boolean) Enable the NETDEV collector. Unset keeps the current value.
+- `collector_ntp` (Boolean) Enable the NTP collector. Unset keeps the current value.
+- `collector_time` (Boolean) Enable the TIME collector. Unset keeps the current value.
+- `collector_zfs` (Boolean) Enable the ZFS collector. Unset keeps the current value.
+- `enabled` (Boolean) This will activate the node_exporter plugin. Unset keeps the current value.
+- `listen_address` (String) Set node_exporter's listen address. By default, node_exporter will listen on 0.0.0.0 (all interfaces). Unset keeps the current value.
+- `listen_port` (Number) Set node_exporter's listen port. By default, node_exporter will listen on port 9100. Unset keeps the current value.
 
 ### Read-Only
 
-- `id` (String) Fixed identifier of the singleton, always `node_exporter_settings`.
+- `id` (String) Always `node_exporter_settings`.
 
 ## Import
 
