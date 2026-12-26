@@ -24,6 +24,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newDhcpv6PeerResource,
 		generic.NewResource(dhcpv6ReservationDefinition),
 		generic.NewResource(dhcpv6SubnetDefinition),
+		generic.NewResource(dhcpv6OptionDefinition),
 		newDhcpv6PdPoolResource,
 		// Control agent
 		newCtrlAgentResource,
@@ -45,6 +46,7 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		newDhcpv6PeerDataSource,
 		generic.NewDataSource(dhcpv6ReservationDefinition),
 		generic.NewDataSource(dhcpv6SubnetDefinition),
+		generic.NewDataSource(dhcpv6OptionDefinition),
 		newDhcpv6PdPoolDataSource,
 		// Control agent
 		newCtrlAgentDataSource,
