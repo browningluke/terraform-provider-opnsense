@@ -84,13 +84,20 @@ resource "opnsense_firewall_nat" "example_three" {
 
 ### Optional
 
+- `categories` (Set of String) For grouping purposes you may select multiple groups here to organize items (category IDs). When unset, Terraform keeps the value configured in OPNsense; a new rule gets `[]`.
 - `description` (String) Optional description here for your reference (not parsed). Must be between 1 and 255 characters, on a single line.
 - `destination` (Attributes) (see [below for nested schema](#nestedatt--destination))
 - `disable_nat` (Boolean) Enabling this option will disable NAT for traffic matching this rule and stop processing Outbound NAT rules. Defaults to `false`.
 - `enabled` (Boolean) Enable this firewall NAT rule. Defaults to `true`.
+- `endpoint_independent` (Boolean) Enables "full-cone" NAT behavior by mapping the NAT address and port to the same ones based on their UDP source. OPNsense 26.7.2 and later; older versions read it back as `false`. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.
 - `ip_protocol` (String) Select the Internet Protocol version this rule applies to. Available values: `inet`, `inet6`. Defaults to `inet`.
 - `log` (Boolean) Log packets that are handled by this rule. Defaults to `false`.
+- `match_local_tag` (String) Used to specify that packets must already be tagged with the given tag in order to match the rule. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `""`.
+- `no_sync` (Boolean) Exclude this item from the HA synchronization process. An already existing item with the same UUID on the synchronization target will not be altered or deleted as long as this is active. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.
+- `pool_options` (String) Choose how traffic is distributed when multiple translation addresses are used: `round-robin`, `round-robin sticky-address`, `random`, `random sticky-address`, `source-hash` or `bitmask`. When nothing is selected (`""`), the current default is round-robin. OPNsense 26.7.4 and later; older versions read it back as `""`. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `""`.
+- `pool_options_source_hash_key` (String) Optionally specify a key to keep Source Hash mappings stable across ruleset reloads (`pool_options = "source-hash"`). Enter 0x followed by 32 hexadecimal digits. OPNsense 26.7.6 and later; older versions read it back as `""`. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `""`.
 - `sequence` (Number) Specify the order of this NAT rule. Defaults to `1`.
+- `set_local_tag` (String) You can mark a packet matching this rule and use this mark to match on other NAT/filter rules. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `""`.
 - `source` (Attributes) (see [below for nested schema](#nestedatt--source))
 - `static_port` (Boolean) When enabled, prevents the firewall from modifying the source port on TCP and UDP packets. Defaults to `false`.
 

@@ -18,15 +18,22 @@ Network Address Translation (abbreviated to NAT) is a way to separate external a
 
 ### Read-Only
 
+- `categories` (Set of String) IDs of the categories of this rule.
 - `description` (String) Optional description here for your reference (not parsed).
 - `destination` (Attributes) (see [below for nested schema](#nestedatt--destination))
 - `disable_nat` (Boolean) Enabling this option will disable NAT for traffic matching this rule and stop processing Outbound NAT rules.
 - `enabled` (Boolean) Enable this firewall NAT rule.
+- `endpoint_independent` (Boolean) Whether "full-cone" NAT is used.
 - `interface` (String) The interface on which packets must come in to match this rule.
 - `ip_protocol` (String) Select the Internet Protocol version this rule applies to. Available values: `inet`, `inet6`.
 - `log` (Boolean) Log packets that are handled by this rule.
+- `match_local_tag` (String) Tag packets must already carry to match this rule.
+- `no_sync` (Boolean) Whether this rule is excluded from HA synchronization.
+- `pool_options` (String) How traffic is distributed over multiple translation addresses (`""` is round-robin).
+- `pool_options_source_hash_key` (String) Key that keeps source hash mappings stable across ruleset reloads.
 - `protocol` (String) Choose which IP protocol this rule should match.
 - `sequence` (Number) Specify the order of this NAT rule.
+- `set_local_tag` (String) Tag applied to packets matching this rule.
 - `source` (Attributes) (see [below for nested schema](#nestedatt--source))
 - `static_port` (Boolean) When enabled, prevents the firewall from modifying the source port on TCP and UDP packets.
 - `target` (Attributes) (see [below for nested schema](#nestedatt--target))
