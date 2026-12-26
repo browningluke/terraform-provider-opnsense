@@ -1,10 +1,10 @@
 import {
-  to = opnsense_dyndns_settings.settings
+  to = opnsense_dyndns_settings.this
   id = "dyndns_settings"
 }
 
-resource "opnsense_dyndns_settings" "settings" {
-  enabled    = true
-  allow_ipv6 = true
-  backend    = "opnsense"
+resource "opnsense_dyndns_settings" "this" {
+  enabled      = true
+  daemon_delay = 300
+  backend      = "opnsense"
 }

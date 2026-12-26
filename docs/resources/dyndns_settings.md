@@ -26,14 +26,14 @@ Unlike regular Terraform resources, `opnsense_dyndns_settings` behaves as follow
 
 ```terraform
 import {
-  to = opnsense_dyndns_settings.settings
+  to = opnsense_dyndns_settings.this
   id = "dyndns_settings"
 }
 
-resource "opnsense_dyndns_settings" "settings" {
-  enabled    = true
-  allow_ipv6 = true
-  backend    = "opnsense"
+resource "opnsense_dyndns_settings" "this" {
+  enabled      = true
+  daemon_delay = 300
+  backend      = "opnsense"
 }
 ```
 
@@ -42,11 +42,11 @@ resource "opnsense_dyndns_settings" "settings" {
 
 ### Optional
 
-- `allow_ipv6` (Boolean) Whether IPv6 addresses may be sent to the services. Defaults to `false`.
-- `backend` (String) Update backend: `opnsense` (native) or `ddclient`. The available services differ per backend. Defaults to `"opnsense"`.
-- `daemon_delay` (Number) Interval in seconds between checks for an address change, between 1 and 86400. Defaults to `300`.
-- `enabled` (Boolean) Whether to enable the Dynamic DNS service. Defaults to `true`.
-- `verbose` (Boolean) When enabled, verbose logging is written. Defaults to `false`.
+- `allow_ipv6` (Boolean) Allow IPv6 for updates. When unset, Terraform keeps the value configured in OPNsense.
+- `backend` (String) Select the backend to use: `opnsense` (native) or `ddclient`. The available services differ per backend. os-ddclient releases after the 26.7 series drop this setting (the installed plugin, os-ddclient or os-dyndns, selects the backend); there it reads back as `""`. When unset, Terraform keeps the value configured in OPNsense.
+- `daemon_delay` (Number) Interval in seconds to check for address changes, between 1 and 86400. When unset, Terraform keeps the value configured in OPNsense.
+- `enabled` (Boolean) Enable ddclient. When unset, Terraform keeps the value configured in OPNsense.
+- `verbose` (Boolean) Enable verbose logging. When unset, Terraform keeps the value configured in OPNsense.
 
 ### Read-Only
 
