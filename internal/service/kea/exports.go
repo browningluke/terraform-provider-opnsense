@@ -3,6 +3,8 @@ package kea
 import (
 	"context"
 
+	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
+
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -15,12 +17,12 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newSubnetResource,
 		// DHCPv4
 		newDhcpv4PeerResource,
-		newDhcpv4ReservationResource,
-		newDhcpv4SubnetResource,
+		generic.NewResource(dhcpv4ReservationDefinition),
+		generic.NewResource(dhcpv4SubnetDefinition),
 		// DHCPv6
 		newDhcpv6PeerResource,
-		newDhcpv6ReservationResource,
-		newDhcpv6SubnetResource,
+		generic.NewResource(dhcpv6ReservationDefinition),
+		generic.NewResource(dhcpv6SubnetDefinition),
 		newDhcpv6PdPoolResource,
 		// Control agent
 		newCtrlAgentResource,
@@ -35,12 +37,12 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		newSubnetDataSource,
 		// DHCPv4
 		newDhcpv4PeerDataSource,
-		newDhcpv4ReservationDataSource,
-		newDhcpv4SubnetDataSource,
+		generic.NewDataSource(dhcpv4ReservationDefinition),
+		generic.NewDataSource(dhcpv4SubnetDefinition),
 		// DHCPv6
 		newDhcpv6PeerDataSource,
-		newDhcpv6ReservationDataSource,
-		newDhcpv6SubnetDataSource,
+		generic.NewDataSource(dhcpv6ReservationDefinition),
+		generic.NewDataSource(dhcpv6SubnetDefinition),
 		newDhcpv6PdPoolDataSource,
 		// Control agent
 		newCtrlAgentDataSource,
