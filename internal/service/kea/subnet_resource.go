@@ -164,6 +164,17 @@ func (r *subnetResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
+	// This deprecated resource doesn't model valid_lifetime, which the
+	// client always sends: send back what OPNsense has. The fields added
+	// after opnsense-go v0.34 are nil here, so OPNsense keeps them.
+	cur, err := r.client.Kea().GetSubnetV4(ctx, data.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error",
+			fmt.Sprintf("Unable to read subnet before update, got error: %s", err))
+		return
+	}
+	res.ValidLifetime = cur.ValidLifetime
+
 	// Update res in unbound
 	err = r.client.Kea().UpdateSubnetV4(ctx, data.Id.ValueString(), res)
 	if err != nil {

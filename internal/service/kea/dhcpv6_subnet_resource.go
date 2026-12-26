@@ -6,6 +6,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/kea"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
+	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -16,7 +17,7 @@ var dhcpv6SubnetDefinition = generic.Definition[kea.SubnetV6, dhcpv6SubnetResour
 	TypeName:    "dhcpv6_subnet",
 
 	ResourceSchema:   dhcpv6SubnetResourceSchema(),
-	DataSourceSchema: dhcpv6SubnetDataSourceSchema(),
+	DataSourceSchema: tools.DataSourceSchemaFromResource(dhcpv6SubnetResourceSchema(), "id"),
 
 	FromModel: convertDhcpv6SubnetSchemaToStruct,
 	ToModel:   convertDhcpv6SubnetStructToSchema,

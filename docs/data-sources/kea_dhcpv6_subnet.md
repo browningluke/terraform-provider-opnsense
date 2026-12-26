@@ -26,11 +26,28 @@ data "opnsense_kea_dhcpv6_subnet" "example" {
 
 ### Read-Only
 
-- `allocator` (String) Address allocator in use.
+- `allocator` (String) Address allocator to use. Defaults to `""`.
+- `auto_collect` (Boolean) Automatically update option data for relevant attributes such as dns servers when applying settings from the gui.
+- `ddns_conflict_resolution_mode` (String) Controls how DDNS conflicts with DHCID records are handled: `no-check-with-dhcid`, `check-exists-with-dhcid`, `no-check-without-dhcid`, or `""` for the default, which enforces client ownership via DHCID.
+- `ddns_dns_port` (Number) Port of the authoritative DNS server receiving dynamic updates. `-1` uses the default.
+- `ddns_dns_server` (String) Authoritative DNS server receiving dynamic updates.
+- `ddns_domain_key_algorithm` (String) Algorithm used for TSIG authentication with the DNS server: `hmac-md5`, `hmac-sha1`, `hmac-sha224`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, or `""`.
+- `ddns_domain_key_name` (String) TSIG key name used for secure DNS updates.
+- `ddns_domain_key_secret` (String, Sensitive) Base64 encoded TSIG key secret.
+- `ddns_forward_zone` (String) DNS zone where DHCP clients should be registered (e.g. `"home.arpa."`).
+- `ddns_override_client_update` (Boolean) Ignores the client's delegation requests. Causes Kea to perform Dynamic DNS updates even though the client indicated its intention to perform the updates itself.
+- `ddns_override_no_update` (Boolean) Ignores the client's wishes for no DDNS updates to be performed.
+- `ddns_qualifying_suffix` (String) If a DHCP client only sends a hostname in option 81, append this suffix to create an FQDN (e.g. `"home.arpa."`). Also used as the domain for static reservations when registration is enabled in local DNS services. Static registration is skipped when an upstream DNS server is configured for this subnet.
+- `ddns_reverse_zone` (String) Full reverse DNS zone receiving PTR updates (e.g. `"8.b.d.0.1.0.0.2.ip6.arpa."`).
+- `ddns_update_on_renew` (Boolean) Instructs the server to always update the DNS information when a lease is renewed, even if its DNS information has not changed. This allows Kea to self-heal if it was previously unable to add DNS entries or they were somehow lost by the DNS server. May impact performance, especially for servers with numerous clients that renew often.
 - `description` (String) Optional description.
-- `dns_servers` (Set of String) DNS servers offered.
-- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.
-- `interface` (String) Interface to listen on.
-- `pd_allocator` (String) Prefix delegation allocator in use.
-- `pools` (Set of String) Set of address pools.
-- `subnet` (String) IPv6 Subnet.
+- `dns_servers` (Set of String) DNS servers to offer. Defaults to `[]`.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.
+- `interface` (String) Interface to listen on. Defaults to `""`.
+- `options` (Set of String) Select custom DHCPv6 options (`opnsense_kea_dhcpv6_option` IDs) to offer to the clients.
+- `pd_allocator` (String) Prefix delegation allocator. Defaults to `""`.
+- `pools` (Set of String) Set of address pools (e.g. `"2001:db8::100 - 2001:db8::200"`). Defaults to `[]`.
+- `subnet` (String) IPv6 Subnet (e.g. `"2001:db8::/64"`).
+- `subnet_id` (Number) ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7, which have no subnet IDs.
+- `v6_dnr` (String) DNR (Discovery of Network-designated Resolvers) option content, only single backslashes required. See the Kea documentation for option `v6-dnr` to understand the syntax.
+- `valid_lifetime` (Number) Valid lifetime for this subnet scope, in seconds. `-1` inherits the Kea DHCPv6 `valid_lifetime`.

@@ -88,25 +88,57 @@ resource "opnsense_kea_dhcpv4_subnet" "example" {
 
 ### Optional
 
+- `allocator` (String) Select allocator method to use when offering leases to clients: `iterative`, `random`, `flq`, or `""` for the Kea default.
 - `auto_collect` (Boolean) Automatically update option data from the GUI for relevant attributes. When set, values for `routers`, `dns_servers` and `ntp_servers` will be ignored. Defaults to `true`.
+- `classless_static_routes` (Attributes Set) Classless static routes (option 121) that the client should install in its routing cache. (see [below for nested schema](#nestedatt--classless_static_routes))
+- `ddns_conflict_resolution_mode` (String) Controls how DDNS conflicts with DHCID records are handled: `no-check-with-dhcid`, `check-exists-with-dhcid`, `no-check-without-dhcid`, or `""` for the default, which enforces client ownership via DHCID.
+- `ddns_dns_port` (Number) Port of the authoritative DNS server receiving dynamic updates. `-1` uses the default.
+- `ddns_dns_server` (String) Authoritative DNS server receiving dynamic updates.
+- `ddns_domain_key_algorithm` (String) Algorithm used for TSIG authentication with the DNS server: `hmac-md5`, `hmac-sha1`, `hmac-sha224`, `hmac-sha256`, `hmac-sha384`, `hmac-sha512`, or `""`.
+- `ddns_domain_key_name` (String) TSIG key name used for secure DNS updates.
+- `ddns_domain_key_secret` (String, Sensitive) Base64 encoded TSIG key secret.
+- `ddns_forward_zone` (String) DNS zone where DHCP clients should be registered (e.g. `"home.arpa."`).
+- `ddns_override_client_update` (Boolean) Ignores the client's delegation requests. Causes Kea to perform Dynamic DNS updates even though the client indicated its intention to perform the updates itself.
+- `ddns_override_no_update` (Boolean) Ignores the client's wishes for no DDNS updates to be performed.
+- `ddns_qualifying_suffix` (String) If a DHCP client only sends a hostname in option 81, append this suffix to create an FQDN (e.g. `"home.arpa."`). Also used as the domain for static reservations when registration is enabled in local DNS services. Static registration is skipped when an upstream DNS server is configured for this subnet.
+- `ddns_reverse_zone` (String) Full reverse DNS zone receiving PTR updates (e.g. `"200.10.10.in-addr.arpa."`).
+- `ddns_update_on_renew` (Boolean) Instructs the server to always update the DNS information when a lease is renewed, even if its DNS information has not changed. This allows Kea to self-heal if it was previously unable to add DNS entries or they were somehow lost by the DNS server. May impact performance, especially for servers with numerous clients that renew often.
 - `description` (String) Optional description here for your reference (not parsed).
 - `dns_servers` (Set of String) DNS servers to offer to the clients. Defaults to `[]`.
 - `domain_name` (String) Domain name to offer to the client, set to this firewall's domain name when left empty. Defaults to `""`.
 - `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.
+- `interface` (String) Bind this subnet to an interface (e.g. `lan`, or `""` for none). Subnets selecting the same interface are grouped into a shared network. This is useful if multiple different subnets should be served from the same interface. OPNsense 26.7 and later.
 - `match_client_id` (Boolean) By default, KEA uses client-identifiers instead of MAC addresses to locate clients, disabling this option changes back to matching on MAC address which is used by most dhcp implementations. Defaults to `true`.
+- `match_code` (Number) Only clients sending this DHCP option code with matching `match_data` may use this subnet. `-1` allows clients regardless of their DHCP options. OPNsense 26.7 and later.
+- `match_data` (String) Data to match against the DHCP option given by `match_code`. OPNsense 26.7 and later.
+- `match_encoding` (String) Encoding used to evaluate the match condition, same values as `opnsense_kea_dhcpv4_option.encoding`, or `""`. OPNsense 26.7 and later.
 - `next_server` (String) Next server IP address. Defaults to `""`.
 - `ntp_servers` (Set of String) Set of IP addresses indicating NTP (RFC 5905) servers available to the client. Defaults to `[]`.
+- `options` (Set of String) Select custom DHCPv4 options (`opnsense_kea_dhcpv4_option` IDs) to offer to the clients.
+- `ping_check` (Boolean) When enabled, the DHCP server will use a ping to ensure that an address is not in use before allocating it to a host. OPNsense 26.7 and later.
 - `pools` (Set of String) Set of pools in range or subnet format (e.g. `"192.168.0.100 - 192.168.0.200"` , `"192.0.2.64/26"`). Defaults to `[]`.
 - `routers` (Set of String) Default gateways to offer to the clients. Defaults to `[]`.
 - `static_routes` (Attributes Set) Static routes that the client should install in its routing cache. Defaults to `[]`. (see [below for nested schema](#nestedatt--static_routes))
+- `subnet_id` (Number) ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7, which have no subnet IDs.
 - `tftp_bootfile` (String) Boot filename to request. Defaults to `""`.
 - `tftp_server` (String) TFTP server address or fqdn. Defaults to `""`.
 - `time_servers` (Set of String) Set of RFC 868 time servers available to the client. Defaults to `[]`.
+- `v4_dnr` (String) DNR (Discovery of Network-designated Resolvers) option content, only single backslashes required. See the Kea documentation for option `v4-dnr` to understand the syntax.
+- `v6_only_preferred` (Number) IPv6-only Preferred (option 108): the number of seconds for which the client should disable DHCPv4. The minimum value is 300 seconds. `-1` does not send the option.
 - `valid_lifetime` (Number) Valid lifetime for leases in this subnet, in seconds. When omitted, the global Kea DHCPv4 valid lifetime is inherited.
 
 ### Read-Only
 
 - `id` (String) UUID of the subnet.
+
+<a id="nestedatt--classless_static_routes"></a>
+### Nested Schema for `classless_static_routes`
+
+Required:
+
+- `destination_network` (String) Destination network in CIDR notation (e.g. `"198.51.100.0/24"`).
+- `router_ip` (String) Gateway IP for the route.
+
 
 <a id="nestedatt--static_routes"></a>
 ### Nested Schema for `static_routes`

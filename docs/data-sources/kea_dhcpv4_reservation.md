@@ -26,8 +26,38 @@ data "opnsense_kea_dhcpv4_reservation" "example" {
 
 ### Read-Only
 
+- `classless_static_routes` (Attributes Set) Classless static routes (option 121) that the client should install in its routing cache. (see [below for nested schema](#nestedatt--classless_static_routes))
+- `client_id` (String) ID of the client in question, e.g. `"01:aa:bb:cc:dd:ee:ff"`. Set either this or `mac_address`, not both.
 - `description` (String) Optional description here for your reference (not parsed).
-- `hostname` (String) Hostname to offer to the client.
+- `dns_servers` (Set of String) DNS servers to offer to the clients.
+- `domain_name` (String) A custom domain name to offer to the client.
+- `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order.
+- `hostname` (String) Hostname to offer to the client. Defaults to `""`.
 - `ip_address` (String) IP address to offer to the client.
-- `mac_address` (String) MAC/Ether address of the client in question.
+- `mac_address` (String) MAC/Ether address of the client in question. Set either this or `client_id`, not both. Defaults to `""`.
+- `next_server` (String) Boot server IPv4 address sent in the BOOTP siaddr field.
+- `ntp_servers` (Set of String) Specifies a list of IP addresses indicating NTP (RFC 5905) servers available to the client.
+- `options` (Set of String) Select custom DHCPv4 options (`opnsense_kea_dhcpv4_option` IDs) to offer to the client.
+- `routers` (Set of String) Default gateways to offer to the clients.
+- `static_routes` (Attributes Set) Static routes that the client should install in its routing cache. (see [below for nested schema](#nestedatt--static_routes))
 - `subnet_id` (String) Subnet ID the reservation belongs to.
+- `tftp_bootfile` (String) Boot filename to request.
+- `tftp_server` (String) TFTP server address or fqdn.
+- `time_servers` (Set of String) Specifies a list of RFC 868 time servers available to the client.
+
+<a id="nestedatt--classless_static_routes"></a>
+### Nested Schema for `classless_static_routes`
+
+Read-Only:
+
+- `destination_network` (String) Destination network in CIDR notation (e.g. `"198.51.100.0/24"`).
+- `router_ip` (String) Gateway IP for the route.
+
+
+<a id="nestedatt--static_routes"></a>
+### Nested Schema for `static_routes`
+
+Read-Only:
+
+- `destination_ip` (String) Destination IP address for static route.
+- `router_ip` (String) Gateway IP for static route.
