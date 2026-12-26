@@ -131,7 +131,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Firewall/Group`                 | ✅        | ✅           |
 | `Firewall/NPTv6`                 | ✅        | ✅           |
 | `Firewall/Source NAT`            | ✅        | ✅           |
-| `Firewall/Source NAT/Settings`   | ❌        | ❌           |
+| `Firewall/Source NAT/Settings`   | ✅        | ✅           |
 | `Firewall/Destination NAT`       | ✅        | ✅           |
 | `Firewall/One-to-One NAT`        | ✅        | ✅           |
 | `Hostdiscovery/Settings`         | ✅        | ✅           |
