@@ -26,11 +26,11 @@ Unlike regular Terraform resources, `opnsense_firewall_source_nat_settings` beha
 
 ```terraform
 import {
-  to = opnsense_firewall_source_nat_settings.settings
+  to = opnsense_firewall_source_nat_settings.this
   id = "firewall_source_nat_settings"
 }
 
-resource "opnsense_firewall_source_nat_settings" "settings" {
+resource "opnsense_firewall_source_nat_settings" "this" {
   mode = "hybrid"
 }
 ```
@@ -40,7 +40,7 @@ resource "opnsense_firewall_source_nat_settings" "settings" {
 
 ### Optional
 
-- `mode` (String) How source NAT rules are handled: `automatic` generates rules, `hybrid` combines manual and automatic rules, `advanced` (manual) only uses configured rules, and `disabled` turns source NAT off. Defaults to `"automatic"`.
+- `mode` (String) Choose how source NAT rules are handled. Automatic mode (`automatic`) generates rules for you, hybrid mode (`hybrid`) combines manual and automatic rules, manual mode (`advanced`) only uses configured rules, and disabled mode (`disabled`) turns source NAT off. When unset, Terraform keeps the value configured in OPNsense.
 
 ### Read-Only
 

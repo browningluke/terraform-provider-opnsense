@@ -645,29 +645,12 @@ func testAccCheckPfRuleFlags(name, want string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("%s not found", name)
 		}
-		req, err := http.NewRequest(http.MethodGet, os.Getenv("OPNSENSE_URI")+"/api/diagnostics/firewall/pf_statistics/rules", nil)
+		rules, err := testAccLoadedPfRules("filter rules")
 		if err != nil {
-			return err
-		}
-		req.SetBasicAuth(os.Getenv("OPNSENSE_API_KEY"), os.Getenv("OPNSENSE_API_SECRET"))
-		client := &http.Client{Transport: &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: os.Getenv("OPNSENSE_ALLOW_INSECURE") == "true"},
-		}}
-		resp, err := client.Do(req)
-		if err != nil {
-			return err
-		}
-		defer resp.Body.Close()
-		var stats struct {
-			Rules struct {
-				Filter map[string]json.RawMessage `json:"filter rules"`
-			} `json:"rules"`
-		}
-		if err := json.NewDecoder(resp.Body).Decode(&stats); err != nil {
 			return err
 		}
 		label := `label "` + rs.Primary.ID + `"`
-		for rule := range stats.Rules.Filter {
+		for _, rule := range rules {
 			if strings.Contains(rule, label) {
 				if !strings.Contains(rule, " "+want+" ") {
 					return fmt.Errorf("pf rule %q does not contain %q", rule, want)
@@ -677,4 +660,33 @@ func testAccCheckPfRuleFlags(name, want string) resource.TestCheckFunc {
 		}
 		return fmt.Errorf("no loaded pf rule with %s", label)
 	}
+}
+
+// testAccLoadedPfRules lists the loaded pf rules of a section ("filter rules"
+// or "nat rules") from diagnostics/firewall/pf_statistics.
+func testAccLoadedPfRules(section string) ([]string, error) {
+	req, err := http.NewRequest(http.MethodGet, os.Getenv("OPNSENSE_URI")+"/api/diagnostics/firewall/pf_statistics/rules", nil)
+	if err != nil {
+		return nil, err
+	}
+	req.SetBasicAuth(os.Getenv("OPNSENSE_API_KEY"), os.Getenv("OPNSENSE_API_SECRET"))
+	client := &http.Client{Transport: &http.Transport{
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: os.Getenv("OPNSENSE_ALLOW_INSECURE") == "true"},
+	}}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	var stats struct {
+		Rules map[string]map[string]json.RawMessage `json:"rules"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&stats); err != nil {
+		return nil, err
+	}
+	var rules []string
+	for rule := range stats.Rules[section] {
+		rules = append(rules, rule)
+	}
+	return rules, nil
 }
