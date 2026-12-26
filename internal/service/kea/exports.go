@@ -17,7 +17,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newSubnetResource,
 		// DHCPv4
 		newDhcpv4PeerResource,
-		newDhcpv4ReservationResource,
+		generic.NewResource(dhcpv4ReservationDefinition),
 		generic.NewResource(dhcpv4SubnetDefinition),
 		// DHCPv6
 		newDhcpv6PeerResource,
@@ -37,7 +37,7 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		newSubnetDataSource,
 		// DHCPv4
 		newDhcpv4PeerDataSource,
-		newDhcpv4ReservationDataSource,
+		generic.NewDataSource(dhcpv4ReservationDefinition),
 		generic.NewDataSource(dhcpv4SubnetDefinition),
 		// DHCPv6
 		newDhcpv6PeerDataSource,
