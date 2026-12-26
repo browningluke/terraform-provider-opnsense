@@ -8,6 +8,7 @@ import (
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 const testAccFirewallNATAttrs = "enabled disable_nat sequence interface ip_protocol protocol source.net source.port source.invert " +
@@ -130,4 +131,113 @@ data "opnsense_firewall_nat" "test" {
   id = opnsense_firewall_nat.test.id
 }
 `, protocol, sourceNet, dstPort, flags, sequence, description)
+}
+
+// The pool and endpoint-independent options need OPNsense 26.7.6. The step
+// without them proves that a configuration written before these attributes
+// existed keeps the values set in OPNsense (empty plan); the last step clears
+// them explicitly. endpoint_independent is only valid for UDP rules.
+func TestAccFirewallNATResource_RuleOptions(t *testing.T) {
+	const r = "opnsense_firewall_nat.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.AccPreCheck(t)
+			acctest.MinVersionPreCheck(t, "26.7.6")
+		},
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccFirewallNATOptionsConfig(""),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(r, "no_sync", "false"),
+					resource.TestCheckResourceAttr(r, "categories.#", "0"),
+					resource.TestCheckResourceAttr(r, "pool_options", ""),
+					resource.TestCheckResourceAttr(r, "pool_options_source_hash_key", ""),
+					resource.TestCheckResourceAttr(r, "endpoint_independent", "false"),
+					resource.TestCheckResourceAttr(r, "set_local_tag", ""),
+					resource.TestCheckResourceAttr(r, "match_local_tag", ""),
+				),
+			},
+			{
+				Config: testAccFirewallNATOptionsConfig(`
+  no_sync                      = true
+  categories                   = [opnsense_firewall_category.test.id]
+  pool_options                 = "source-hash"
+  pool_options_source_hash_key = "0x0123456789abcdef0123456789abcdef"
+  endpoint_independent         = true
+  set_local_tag                = "tf_nat"
+  match_local_tag              = "tf_in"
+`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(r, "no_sync", "true"),
+					resource.TestCheckResourceAttr(r, "categories.#", "1"),
+					resource.TestCheckResourceAttrPair(r, "categories.0", "opnsense_firewall_category.test", "id"),
+					resource.TestCheckResourceAttr(r, "pool_options", "source-hash"),
+					resource.TestCheckResourceAttr(r, "pool_options_source_hash_key", "0x0123456789abcdef0123456789abcdef"),
+					resource.TestCheckResourceAttr(r, "endpoint_independent", "true"),
+					resource.TestCheckResourceAttr(r, "set_local_tag", "tf_nat"),
+					resource.TestCheckResourceAttr(r, "match_local_tag", "tf_in"),
+				),
+			},
+			{
+				ResourceName:      r,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccFirewallNATOptionsConfig(""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(r, "no_sync", "true"),
+					resource.TestCheckResourceAttr(r, "categories.#", "1"),
+					resource.TestCheckResourceAttr(r, "pool_options", "source-hash"),
+					resource.TestCheckResourceAttr(r, "set_local_tag", "tf_nat"),
+				),
+			},
+			{
+				Config: testAccFirewallNATOptionsConfig(`
+  no_sync                      = false
+  categories                   = []
+  pool_options                 = ""
+  pool_options_source_hash_key = ""
+  endpoint_independent         = false
+  set_local_tag                = ""
+  match_local_tag              = ""
+`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(r, "no_sync", "false"),
+					resource.TestCheckResourceAttr(r, "categories.#", "0"),
+					resource.TestCheckResourceAttr(r, "pool_options", ""),
+					resource.TestCheckResourceAttr(r, "pool_options_source_hash_key", ""),
+					resource.TestCheckResourceAttr(r, "endpoint_independent", "false"),
+					resource.TestCheckResourceAttr(r, "set_local_tag", ""),
+					resource.TestCheckResourceAttr(r, "match_local_tag", ""),
+				),
+			},
+		},
+	})
+}
+
+func testAccFirewallNATOptionsConfig(options string) string {
+	return fmt.Sprintf(`
+resource "opnsense_firewall_category" "test" {
+  name = "tf-acc-source-nat"
+}
+
+resource "opnsense_firewall_nat" "test" {
+  interface   = "wan"
+  protocol    = "UDP"
+  description = "tf-acc source NAT options"
+
+  source = {
+    net = "192.0.2.0/24"
+  }
+
+  target = {
+    ip = "wanip"
+  }
+%s}
+`, options)
 }

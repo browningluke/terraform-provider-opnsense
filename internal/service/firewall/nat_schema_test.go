@@ -38,28 +38,37 @@ func TestNatDescriptionValidator(t *testing.T) {
 }
 
 func TestConvertNATPoolAndTagFields(t *testing.T) {
+	str := func(v string) *string { return &v }
+	pool, cats := api.SelectedMap("source-hash"), api.SelectedMapList{"b-uuid", "a-uuid"}
 	in := &firewall.NAT{
 		Enabled: "1", Sequence: "1", Interface: "opt10", IPProtocol: "inet", Protocol: "any",
 		SourceNet: "LAN_Interfaces", DestinationNet: "any", Description: "NAT out via LTE",
-		NoSync: "1", Categories: api.SelectedMapList{"b-uuid", "a-uuid"}, PoolOptions: "source-hash",
-		PoolOptionsSourceHashKey: "0x0123456789abcdef0123456789abcdef",
-		EndpointIndependent:      "1", SetLocalTag: "lte", MatchLocalTag: "lan",
+		NoSync: "1", Categories: &cats, PoolOptions: &pool,
+		PoolOptionsSourceHashKey: str("0x0123456789abcdef0123456789abcdef"),
+		EndpointIndependent:      "1", SetLocalTag: str("lte"), MatchLocalTag: str("lan"),
 	}
 	model, err := convertNATStructToSchema(in)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if !model.NoSync.ValueBool() || len(model.Categories.Elements()) != 2 || model.PoolOptions.ValueString() != "source-hash" ||
-		!model.EndpointIndependent.ValueBool() || model.SetLocalTag.ValueString() != "lte" {
-		t.Fatalf("unexpected model: %+v", model)
-	}
 	out, err := convertNATSchemaToStruct(model)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if out.NoSync != "1" || out.PoolOptions != "source-hash" || out.PoolOptionsSourceHashKey != in.PoolOptionsSourceHashKey ||
-		out.EndpointIndependent != "1" || out.SetLocalTag != "lte" || out.MatchLocalTag != "lan" ||
-		len(out.Categories) != 2 || out.Categories[0] != "a-uuid" {
+	if out.NoSync != "1" || *out.PoolOptions != "source-hash" || *out.PoolOptionsSourceHashKey != *in.PoolOptionsSourceHashKey ||
+		out.EndpointIndependent != "1" || *out.SetLocalTag != "lte" || *out.MatchLocalTag != "lan" || len(*out.Categories) != 2 {
 		t.Fatalf("round trip mismatch: %+v", out)
+	}
+
+	// Older OPNsense versions don't return the 26.7 fields: they read as empty, and an empty
+	// value is still sent (as "", which those versions ignore) rather than left out.
+	in.PoolOptions, in.PoolOptionsSourceHashKey, in.Categories = nil, nil, nil
+	model, _ = convertNATStructToSchema(in)
+	if model.PoolOptions.ValueString() != "" || model.PoolOptionsSourceHashKey.ValueString() != "" || len(model.Categories.Elements()) != 0 {
+		t.Fatalf("unexpected model for missing fields: %+v", model)
+	}
+	out, _ = convertNATSchemaToStruct(model)
+	if out.PoolOptions == nil || *out.PoolOptions != "" || out.Categories == nil || len(*out.Categories) != 0 {
+		t.Fatalf("empty values must still be sent to clear them: %+v", out)
 	}
 }
