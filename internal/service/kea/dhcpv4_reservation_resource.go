@@ -6,6 +6,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/kea"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
+	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -16,7 +17,7 @@ var dhcpv4ReservationDefinition = generic.Definition[kea.ReservationV4, dhcpv4Re
 	TypeName:    "dhcpv4_reservation",
 
 	ResourceSchema:   dhcpv4ReservationResourceSchema(),
-	DataSourceSchema: dhcpv4ReservationDataSourceSchema(),
+	DataSourceSchema: tools.DataSourceSchemaFromResource(dhcpv4ReservationResourceSchema(), "id"),
 
 	FromModel: convertDhcpv4ReservationSchemaToStruct,
 	ToModel:   convertDhcpv4ReservationStructToSchema,
