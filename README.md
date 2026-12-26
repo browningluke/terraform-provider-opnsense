@@ -196,7 +196,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Trust/Settings`                 | ✅        | ✅           |
 | `Trust/CA`                       | ✅        | ✅           |
 | `Trust/Cert`                     | ✅        | ✅           |
-| `Trust/CRL`                      | ❌        | ❌           |
+| `Trust/CRL`                      | ✅        | ✅           |
 | `Unbound/Settings`               | ✅        | ✅           |
 | `Unbound/Settings/Domain Override` | ✅      | ✅           |
 | `Unbound/Settings/Forward`       | ✅        | ✅           |
