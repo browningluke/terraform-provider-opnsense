@@ -2,17 +2,14 @@
 page_title: "opnsense_hostdiscovery_settings Resource - terraform-provider-opnsense"
 subcategory: Host Discovery
 description: |-
-  Configure host discovery (Hostwatch), which tracks the hosts seen on the network.
-  This is a singleton resource: it cannot be created or destroyed, only imported and updated. Import it with the ID hostdiscovery_settings. Removing it from the configuration only removes it from state.
+  Host discovery settings (Interfaces > Hostwatch > Settings): the hostwatch service records the hosts seen on the network. This is a singleton that always exists, so it must be imported before Terraform manages it (id = "hostdiscovery_settings"); destroying it only removes it from state.
 ---
 
 # opnsense_hostdiscovery_settings (Resource)
 
 ~> **Terraform Convention Violation** This resource is a **singleton** — it manages the host discovery settings that already exists in OPNsense and cannot be created or destroyed through Terraform. This violates the standard Terraform resource contract, where a resource is expected to be creatable and destroyable. Use with caution and ensure your team understands the implications described below.
 
-Configure host discovery (Hostwatch), which tracks the hosts seen on the network.
-
-This is a singleton resource: it cannot be created or destroyed, only imported and updated. Import it with the ID `hostdiscovery_settings`. Removing it from the configuration only removes it from state.
+Host discovery settings (Interfaces > Hostwatch > Settings): the hostwatch service records the hosts seen on the network. This is a singleton that always exists, so it must be imported before Terraform manages it (`id = "hostdiscovery_settings"`); destroying it only removes it from state.
 
 ## Singleton Behavior
 
@@ -41,17 +38,17 @@ resource "opnsense_hostdiscovery_settings" "settings" {
 
 ### Optional
 
-- `enabled` (Boolean) Whether to enable host discovery. Defaults to `true`.
-- `expire_ipv4_interval` (Number) Seconds after which a discovered IPv4 host that was not seen again is removed, at least 3600. Set to `-1` to use the default. Defaults to `-1`.
-- `expire_ipv6_interval` (Number) Seconds after which a discovered IPv6 host that was not seen again is removed, at least 3600. Set to `-1` to use the default. Defaults to `-1`.
-- `interfaces` (Set of String) Interface identifiers to watch. Defaults to `[]` (all).
-- `promiscuous` (Boolean) When enabled, the interfaces are put in promiscuous mode to see more traffic. Defaults to `false`.
-- `skip_networks` (Set of String) Networks (CIDR) to ignore. Defaults to `[]`.
-- `verbose` (Boolean) When enabled, verbose logging is written. Defaults to `false`.
+- `enabled` (Boolean) Enable the "hostwatch" service to discover network hosts. Unset keeps the current value.
+- `expire_ipv4_interval` (Number) Remove registrations after a defined number of seconds with a minimum of 3600 (1 hour). When unset, addresses will be archived indefinitely and reported when seen again after a longer period of time. `-1` means unset in OPNsense. Unset keeps the current value.
+- `expire_ipv6_interval` (Number) Remove registrations after a defined number of seconds with a minimum of 3600 (1 hour). When unset, addresses will be archived indefinitely and reported when seen again after a longer period of time. `-1` means unset in OPNsense. Unset keeps the current value.
+- `interfaces` (Set of String) Limit host discovery to the interfaces selected here (identifiers such as `lan` or `opt1`). Empty means all interfaces. Unset keeps the current value.
+- `promiscuous` (Boolean) Listening for network packets not targeted directly at us. Unset keeps the current value.
+- `skip_networks` (Set of String) Ignore the selected networks (CIDR). Unset keeps the current value.
+- `verbose` (Boolean) Verbosity mode, send more detailed information to the log. Unset keeps the current value.
 
 ### Read-Only
 
-- `id` (String) Fixed identifier of the singleton, always `hostdiscovery_settings`.
+- `id` (String) Always `hostdiscovery_settings`.
 
 ## Import
 
