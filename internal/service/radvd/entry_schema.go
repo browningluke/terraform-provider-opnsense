@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
@@ -19,7 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// defaultHopLimit is AdvCurHopLimit's model default. OPNsense before 26.7 has
+// defaultHopLimit is AdvCurHopLimit's model default. OPNsense before 26.1.7 has
 // no such field and returns it empty; radvd then also uses 64.
 const defaultHopLimit = 64
 
@@ -123,8 +122,7 @@ func entryResourceSchema() schema.Schema {
 	return schema.Schema{
 		MarkdownDescription: "Configure the router advertisements (radvd) of one interface (Services > Router Advertisements). " +
 			"An interface without an entry uses OPNsense's automatic settings when it tracks a prefix (track6): " +
-			"the same flags as `mode = \"assist\"`. Import with the interface identifier (e.g. `opt1`) or the entry UUID.",
-		Version: 1,
+			"the same flags as `mode = \"assist\"`.",
 		Attributes: map[string]schema.Attribute{
 			"enabled": boolAttr("Whether to enable this entry. A disabled entry also stops the automatic router advertisements on a track6 interface.", true),
 			"interface": schema.StringAttribute{
@@ -163,10 +161,10 @@ func entryResourceSchema() schema.Schema {
 				"without zone index or netmask. If a CARP address is used, `deprecate_prefix` and `remove_route` are both `off` by default."),
 			"nat64_prefix": emptyStringAttr("The NAT64 prefix included in the router advertisements, in CIDR notation with a prefix size of 32, 40, 48, 56, 64 or 96. " +
 				"The \"well-known prefix\" reserved for this service is `64:ff9b::/96`."),
-			"nat64_prefix_lifetime": unsetInt64Attr("Lifetime in seconds the NAT64 prefix will remain valid before becoming unusable. Requires OPNsense 26.7 or later.", 1, maxLifetime),
+			"nat64_prefix_lifetime": unsetInt64Attr("Lifetime in seconds the NAT64 prefix will remain valid before becoming unusable. Requires OPNsense 26.7.9 or later.", 1, maxLifetime),
 			"link_mtu":              unsetInt64Attr("Advertise a specific MTU to clients. Must be valid for the link.", 1280, 65535),
 			"hop_limit": int64Attr("Controls the maximum number of hops a packet can traverse before being discarded. `0` means unspecified (by this router). "+
-				"Requires OPNsense 26.7 or later (earlier versions always use 64).", defaultHopLimit, 0, 255),
+				"Requires OPNsense 26.1.7 or later (earlier versions always use 64).", defaultHopLimit, 0, 255),
 			"dns": boolAttr("Whether to send the embedded DNS configuration (RFC 8106): `rdnss` and `dnssl`.", true),
 			"rdnss": setAttr("Up to three recursive DNS servers (RDNSS) to advertise. When empty, OPNsense uses this interface's IP address when a DNS service "+
 				"listens on port 53, or the configured global DNS servers.", setvalidator.SizeAtMost(3)),
@@ -183,55 +181,6 @@ func entryResourceSchema() schema.Schema {
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-		},
-	}
-}
-
-func entryDataSourceSchema() dschema.Schema {
-	str := func(d string) dschema.StringAttribute {
-		return dschema.StringAttribute{MarkdownDescription: d, Computed: true}
-	}
-	num := func(d string) dschema.Int64Attribute {
-		return dschema.Int64Attribute{MarkdownDescription: d + " (`-1` when unset).", Computed: true}
-	}
-	boolean := func(d string) dschema.BoolAttribute {
-		return dschema.BoolAttribute{MarkdownDescription: d, Computed: true}
-	}
-	set := func(d string) dschema.SetAttribute {
-		return dschema.SetAttribute{MarkdownDescription: d, Computed: true, ElementType: types.StringType}
-	}
-	return dschema.Schema{
-		MarkdownDescription: "Read the router advertisement (radvd) entry of an interface (Services > Router Advertisements).",
-		Attributes: map[string]dschema.Attribute{
-			"interface": dschema.StringAttribute{
-				MarkdownDescription: "Identifier of the interface (e.g. `lan`, `opt1`) to read the entry of.",
-				Required:            true,
-			},
-			"enabled":               boolean("Whether this entry is enabled."),
-			"constructor":           str("Identifier of the interface the prefix is constructed from."),
-			"mode":                  str("Flags in the router advertisements (`router`, `unmanaged`, `managed`, `assist` or `stateless`)."),
-			"min_interval":          num("Minimum time between unsolicited router advertisements, in seconds"),
-			"max_interval":          num("Maximum time between unsolicited router advertisements, in seconds"),
-			"priority":              str("Router preference (`low`, `medium` or `high`)."),
-			"deprecate_prefix":      str("Whether prefixes are deprecated on shutdown (`on`, `off`, or empty for automatic)."),
-			"remove_adv_on_exit":    str("Whether a final advertisement is sent on shutdown (`on`, `off`, or empty for automatic)."),
-			"default_lifetime":      num("Lifetime in seconds this router is a valid default router"),
-			"preferred_lifetime":    num("Lifetime in seconds addresses remain preferred"),
-			"valid_lifetime":        num("Lifetime in seconds addresses remain valid"),
-			"source_address":        str("Link-local virtual IP used as source address."),
-			"nat64_prefix":          str("NAT64 prefix included in the router advertisements."),
-			"nat64_prefix_lifetime": num("Lifetime in seconds of the NAT64 prefix"),
-			"link_mtu":              num("MTU advertised to clients"),
-			"hop_limit":             num("Advertised hop limit"),
-			"dns":                   boolean("Whether the embedded DNS configuration (RFC 8106) is sent."),
-			"rdnss":                 set("Recursive DNS servers advertised."),
-			"rdnss_lifetime":        num("Lifetime in seconds for advertised recursive DNS servers"),
-			"dnssl":                 set("DNS search list advertised."),
-			"dnssl_lifetime":        num("Lifetime in seconds for advertised DNS search domains"),
-			"routes":                set("More specific routes advertised."),
-			"route_lifetime":        num("Lifetime in seconds for advertised routes"),
-			"remove_route":          str("Whether routes are withdrawn on shutdown (`on`, `off`, or empty for automatic)."),
-			"id":                    dschema.StringAttribute{MarkdownDescription: "UUID of the entry.", Computed: true},
 		},
 	}
 }

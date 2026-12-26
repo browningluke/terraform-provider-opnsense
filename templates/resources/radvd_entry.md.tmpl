@@ -17,17 +17,17 @@ description: |-
 
 ## Import
 
-In Terraform v1.5.0 and later, use an [`import` block](https://developer.hashicorp.com/terraform/language/import) to import {{.Name}} using the interface identifier (e.g. `lan` or `opt1`) or the entry UUID (`id`). For example:
+In Terraform v1.5.0 and later, use an [`import` block](https://developer.hashicorp.com/terraform/language/import) to import {{.Name}} using the entry UUID (`id`). For example:
 
 ```terraform
 import {
   to = {{.Name}}.example
-  id = "lan"
+  id = "00000000-0000-0000-0000-000000000000"
 }
 ```
 
-Using `terraform import`, import {{.Name}} using the interface identifier or the entry UUID. For example:
+Using `terraform import`, import {{.Name}} using the entry UUID. For example:
 
 ```console
-% terraform import {{.Name}}.example lan
+% terraform import {{.Name}}.example 00000000-0000-0000-0000-000000000000
 ```

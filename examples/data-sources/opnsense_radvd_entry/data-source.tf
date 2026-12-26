@@ -1,3 +1,3 @@
 data "opnsense_radvd_entry" "lan" {
-  interface = "lan"
+  id = opnsense_radvd_entry.lan.id
 }
