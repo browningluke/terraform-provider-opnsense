@@ -28,6 +28,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 		newDhcpv6PdPoolResource,
 		generic.NewSingletonResource(dhcpv4SettingsDefinition),
 		generic.NewSingletonResource(dhcpv6SettingsDefinition),
+		generic.NewSingletonResource(ddnsSettingsDefinition),
 		// Control agent
 		newCtrlAgentResource,
 	}
@@ -52,6 +53,7 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 		newDhcpv6PdPoolDataSource,
 		generic.NewDataSource(dhcpv4SettingsDefinition),
 		generic.NewDataSource(dhcpv6SettingsDefinition),
+		generic.NewDataSource(ddnsSettingsDefinition),
 		// Control agent
 		newCtrlAgentDataSource,
 	}
