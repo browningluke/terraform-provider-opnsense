@@ -13,6 +13,7 @@ func Resources(_ context.Context) []func() resource.Resource {
 		generic.NewResource(caDefinition),
 		generic.NewResource(certDefinition),
 		generic.NewSingletonResource(settingsDefinition),
+		generic.NewResource(crlDefinition),
 	}
 }
 
@@ -21,5 +22,6 @@ func DataSources(_ context.Context) []func() datasource.DataSource {
 		generic.NewDataSource(caDefinition),
 		generic.NewDataSource(certDefinition),
 		generic.NewDataSource(settingsDefinition),
+		generic.NewDataSource(crlDefinition),
 	}
 }

@@ -98,7 +98,7 @@ resource "opnsense_trust_ca" "test" {
 
 // A missing ID is an error for the CA and certificate data sources, not an empty result.
 func TestAccTrustDataSources_NotFound(t *testing.T) {
-	for _, typ := range []string{"opnsense_trust_ca", "opnsense_trust_cert"} {
+	for _, typ := range []string{"opnsense_trust_ca", "opnsense_trust_cert", "opnsense_trust_crl"} {
 		t.Run(typ, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
 				PreCheck:                 func() { acctest.AccPreCheck(t) },
