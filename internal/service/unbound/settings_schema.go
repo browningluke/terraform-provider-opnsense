@@ -14,6 +14,7 @@ import (
 	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -44,6 +45,7 @@ type settingsGeneralBlock struct {
 	LocalZoneType              types.String `tfsdk:"local_zone_type"`
 	OutgoingInterfaces         types.Set    `tfsdk:"outgoing_interfaces"`
 	EnableWPAD                 types.Bool   `tfsdk:"enable_wpad"`
+	EnableStatistics           types.Bool   `tfsdk:"enable_statistics"`
 }
 
 type settingsAdvancedBlock struct {
@@ -51,6 +53,7 @@ type settingsAdvancedBlock struct {
 	HideVersion         types.Bool  `tfsdk:"hide_version"`
 	EnablePrefetchKey   types.Bool  `tfsdk:"enable_prefetch_key"`
 	DNSSECStripped      types.Bool  `tfsdk:"dnssec_stripped"`
+	BelowNxDomain       types.Bool  `tfsdk:"below_nxdomain"`
 	AggressiveNSEC      types.Bool  `tfsdk:"aggressive_nsec"`
 	QnameMinStrict      types.Bool  `tfsdk:"qname_min_strict"`
 	OutgoingNumTCP      types.Int64 `tfsdk:"outgoing_num_tcp"`
@@ -174,6 +177,7 @@ func settingsResourceSchema() schema.Schema {
 						"local_zone_type":               types.StringType,
 						"outgoing_interfaces":           types.SetType{ElemType: types.StringType},
 						"enable_wpad":                   types.BoolType,
+						"enable_statistics":             types.BoolType,
 					},
 					map[string]attr.Value{
 						"enabled":                       types.BoolValue(false),
@@ -193,6 +197,7 @@ func settingsResourceSchema() schema.Schema {
 						"local_zone_type":               types.StringValue(""),
 						"outgoing_interfaces":           types.SetValueMust(types.StringType, []attr.Value{}),
 						"enable_wpad":                   types.BoolValue(false),
+						"enable_statistics":             types.BoolNull(),
 					},
 				)),
 				Attributes: map[string]schema.Attribute{
@@ -316,6 +321,12 @@ func settingsResourceSchema() schema.Schema {
 						Computed:            true,
 						Default:             booldefault.StaticBool(false),
 					},
+					"enable_statistics": schema.BoolAttribute{
+						MarkdownDescription: "Enable Unbound statistics. When unset, the value on the firewall is kept.",
+						Optional:            true,
+						Computed:            true,
+						PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+					},
 				},
 			},
 			"advanced": schema.SingleNestedAttribute{
@@ -327,6 +338,7 @@ func settingsResourceSchema() schema.Schema {
 						"hide_version":           types.BoolType,
 						"enable_prefetch_key":    types.BoolType,
 						"dnssec_stripped":        types.BoolType,
+						"below_nxdomain":         types.BoolType,
 						"aggressive_nsec":        types.BoolType,
 						"qname_min_strict":       types.BoolType,
 						"outgoing_num_tcp":       types.Int64Type,
@@ -379,6 +391,7 @@ func settingsResourceSchema() schema.Schema {
 						"hide_version":           types.BoolValue(false),
 						"enable_prefetch_key":    types.BoolValue(false),
 						"dnssec_stripped":        types.BoolValue(false),
+						"below_nxdomain":         types.BoolNull(),
 						"aggressive_nsec":        types.BoolValue(true),
 						"qname_min_strict":       types.BoolValue(false),
 						"outgoing_num_tcp":       types.Int64Value(-1),
@@ -497,6 +510,12 @@ func settingsResourceSchema() schema.Schema {
 						Optional:            true,
 						Computed:            true,
 						Default:             booldefault.StaticBool(false),
+					},
+					"below_nxdomain": schema.BoolAttribute{
+						MarkdownDescription: "Stops queries for names under a known NXDOMAIN. Improves security and performance. May cause issues with very old software or non-DNSSEC reverse lookups. When unset, the value on the firewall is kept (OPNsense defaults to `true`).",
+						Optional:            true,
+						Computed:            true,
+						PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 					},
 					"aggressive_nsec": schema.BoolAttribute{
 						MarkdownDescription: "Whether to enable RFC8198-based aggressive use of the DNSSEC-Validated cache. Helps to reduce the query rate towards targets but may lead to false negative responses if there are errors in the zone config. Defaults to `true`.",
@@ -1045,6 +1064,10 @@ func settingsDataSourceSchema() dschema.Schema {
 						MarkdownDescription: "When set, Unbound will respond to queries for wpad.yourdomain.tld.",
 						Computed:            true,
 					},
+					"enable_statistics": dschema.BoolAttribute{
+						MarkdownDescription: "Enable Unbound statistics.",
+						Computed:            true,
+					},
 				},
 			},
 			"advanced": dschema.SingleNestedAttribute{
@@ -1064,6 +1087,10 @@ func settingsDataSourceSchema() dschema.Schema {
 					},
 					"dnssec_stripped": dschema.BoolAttribute{
 						MarkdownDescription: "DNSSEC data is required for trust-anchored zones. If such data is absent, the zone becomes bogus. If this is disabled and no DNSSEC data is received, then the zone is made insecure.",
+						Computed:            true,
+					},
+					"below_nxdomain": dschema.BoolAttribute{
+						MarkdownDescription: "Stops queries for names under a known NXDOMAIN. Improves security and performance. May cause issues with very old software or non-DNSSEC reverse lookups.",
 						Computed:            true,
 					},
 					"aggressive_nsec": dschema.BoolAttribute{
@@ -1314,6 +1341,7 @@ func convertSettingsSchemaToStruct(d *settingsResourceModel) (*unbound.Settings,
 		result.General.CacheFlush = tools.BoolToString(d.General.EnableReloadCacheFlush.ValueBool())
 		result.General.LocalZoneType = api.SelectedMap(d.General.LocalZoneType.ValueString())
 		result.General.EnableWPAD = tools.BoolToString(d.General.EnableWPAD.ValueBool())
+		result.General.Stats = boolOrEmpty(d.General.EnableStatistics)
 
 		// ListenInterfaces
 		if !d.General.ListenInterfaces.IsNull() && !d.General.ListenInterfaces.IsUnknown() {
@@ -1338,6 +1366,7 @@ func convertSettingsSchemaToStruct(d *settingsResourceModel) (*unbound.Settings,
 		result.Advanced.HideVersion = tools.BoolToString(d.Advanced.HideVersion.ValueBool())
 		result.Advanced.PrefetchKey = tools.BoolToString(d.Advanced.EnablePrefetchKey.ValueBool())
 		result.Advanced.DNSSECStripped = tools.BoolToString(d.Advanced.DNSSECStripped.ValueBool())
+		result.Advanced.BelowNxDomain = boolOrEmpty(d.Advanced.BelowNxDomain)
 		result.Advanced.AggressiveNSEC = tools.BoolToString(d.Advanced.AggressiveNSEC.ValueBool())
 		result.Advanced.QnameMinStrict = tools.BoolToString(d.Advanced.QnameMinStrict.ValueBool())
 		result.Advanced.OutgoingNumTCP = tools.Int64ToStringNegative(d.Advanced.OutgoingNumTCP.ValueInt64())
@@ -1494,6 +1523,7 @@ func convertSettingsStructToSchema(dRaw *unbound.SettingsMonad) (*settingsResour
 		EnableReloadCacheFlush:     types.BoolValue(tools.StringToBool(d.General.CacheFlush)),
 		LocalZoneType:              types.StringValue(d.General.LocalZoneType.String()),
 		EnableWPAD:                 types.BoolValue(tools.StringToBool(d.General.EnableWPAD)),
+		EnableStatistics:           types.BoolValue(tools.StringToBool(d.General.Stats)),
 		ListenInterfaces:           tools.StringSliceToSet(d.General.ActiveInterface),
 		OutgoingInterfaces:         tools.StringSliceToSet(d.General.OutgoingInterface),
 	}
@@ -1504,6 +1534,7 @@ func convertSettingsStructToSchema(dRaw *unbound.SettingsMonad) (*settingsResour
 		HideVersion:         types.BoolValue(tools.StringToBool(d.Advanced.HideVersion)),
 		EnablePrefetchKey:   types.BoolValue(tools.StringToBool(d.Advanced.PrefetchKey)),
 		DNSSECStripped:      types.BoolValue(tools.StringToBool(d.Advanced.DNSSECStripped)),
+		BelowNxDomain:       types.BoolValue(tools.StringToBool(d.Advanced.BelowNxDomain)),
 		AggressiveNSEC:      types.BoolValue(tools.StringToBool(d.Advanced.AggressiveNSEC)),
 		QnameMinStrict:      types.BoolValue(tools.StringToBool(d.Advanced.QnameMinStrict)),
 		OutgoingNumTCP:      types.Int64Value(tools.StringToInt64(d.Advanced.OutgoingNumTCP)),
@@ -1571,4 +1602,13 @@ func convertSettingsStructToSchema(dRaw *unbound.SettingsMonad) (*settingsResour
 	}
 
 	return model, nil
+}
+
+// boolOrEmpty maps an unset bool to "", which the client omits, so OPNsense
+// keeps its value.
+func boolOrEmpty(v types.Bool) string {
+	if v.IsNull() || v.IsUnknown() {
+		return ""
+	}
+	return tools.BoolToString(v.ValueBool())
 }

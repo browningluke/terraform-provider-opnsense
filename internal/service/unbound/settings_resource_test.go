@@ -6,6 +6,9 @@ import (
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 // TestAccUnboundSettingsResource tests the singleton unbound settings resource.
@@ -61,6 +64,81 @@ func TestAccUnboundSettingsResource(t *testing.T) {
 				),
 			},
 			// Delete testing: automatically removes from state only (no upstream change).
+		},
+	})
+}
+
+// TestAccUnboundSettingsResource_statsBelowNxDomain sets enable_statistics and
+// below_nxdomain away from the OPNsense defaults, checks that dropping them from
+// config keeps the firewall's values without a diff, also while another setting
+// changes, then restores the defaults.
+func TestAccUnboundSettingsResource_statsBelowNxDomain(t *testing.T) {
+	const name = "opnsense_unbound_settings.settings"
+	config := func(general, advanced string) string {
+		return `
+resource "opnsense_unbound_settings" "settings" {
+  general = {
+    enabled         = true
+    local_zone_type = "transparent"
+    ` + general + `
+  }
+
+  advanced = {
+    ` + advanced + `
+  }
+}
+`
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.AccPreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:             config("", ""),
+				ResourceName:       name,
+				ImportState:        true,
+				ImportStateId:      "unbound_settings",
+				ImportStatePersist: true,
+			},
+			{
+				Config: config("enable_statistics = true", "below_nxdomain = false"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "general.enable_statistics", "true"),
+					resource.TestCheckResourceAttr(name, "advanced.below_nxdomain", "false"),
+				),
+			},
+			{
+				Config: config("", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "general.enable_statistics", "true"),
+					resource.TestCheckResourceAttr(name, "advanced.below_nxdomain", "false"),
+				),
+			},
+			// Changing another setting must leave both values alone.
+			{
+				Config: config("", "hide_identity = true"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectKnownValue(name, tfjsonpath.New("general").AtMapKey("enable_statistics"), knownvalue.Bool(true)),
+						plancheck.ExpectKnownValue(name, tfjsonpath.New("advanced").AtMapKey("below_nxdomain"), knownvalue.Bool(false)),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "advanced.hide_identity", "true"),
+					resource.TestCheckResourceAttr(name, "general.enable_statistics", "true"),
+					resource.TestCheckResourceAttr(name, "advanced.below_nxdomain", "false"),
+				),
+			},
+			{
+				Config: config("enable_statistics = false", "below_nxdomain = true"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "general.enable_statistics", "false"),
+					resource.TestCheckResourceAttr(name, "advanced.below_nxdomain", "true"),
+				),
+			},
 		},
 	})
 }
