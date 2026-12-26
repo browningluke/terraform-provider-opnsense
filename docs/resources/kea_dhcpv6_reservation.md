@@ -38,7 +38,6 @@ resource "opnsense_kea_dhcpv6_subnet" "lan" {
 
 ### Required
 
-- `duid` (String) DHCP Unique Identifier (DUID) of the client.
 - `ip_address` (String) IPv6 address to offer to the client.
 - `subnet_id` (String) Subnet ID the reservation belongs to.
 
@@ -46,7 +45,11 @@ resource "opnsense_kea_dhcpv6_subnet" "lan" {
 
 - `description` (String) Optional description.
 - `domain_search` (List of String) Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names. Clients try them in the given order. Defaults to `[]`.
+- `duid` (String) DHCP Unique Identifier (DUID) of the client. Set either this or `hw_address`, not both. Defaults to `""`.
 - `hostname` (String) Hostname to offer to the client. Defaults to `""`.
+- `hw_address` (String) MAC/Ether address of the client in question, although for IPv6 usually a DUID is used, we can specify an ether address instead. Set either this or `duid`, not both.
+- `options` (Set of String) Select custom DHCPv6 options (`opnsense_kea_dhcpv6_option` IDs) to offer to the client. OPNsense only accepts them on a reservation by `duid`.
+- `prefix` (String) Prefix to offer to the client (e.g. `"2001:db8:0:100::/56"`). This is relevant for reserving a prefix delegation, for a simple IP address reservation this is not used.
 
 ### Read-Only
 

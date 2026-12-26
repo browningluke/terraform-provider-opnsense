@@ -6,6 +6,7 @@ import (
 
 	"github.com/browningluke/terraform-provider-opnsense/internal/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 func TestAccKeaDhcpv6ReservationResource(t *testing.T) {
@@ -72,4 +73,69 @@ resource "opnsense_kea_dhcpv6_reservation" "test" {
   description = %[5]q
 }
 `, subnetCIDR, ipAddress, duid, hostname, description)
+}
+
+// The attributes added after v0.28: unset keeps the firewall's value, so
+// dropping them from config plans nothing.
+func TestAccKeaDhcpv6ReservationResource_Fields(t *testing.T) {
+	const res = "opnsense_kea_dhcpv6_reservation.test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.KeaDhcpv6PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDhcpv6ReservationFieldsConfig("00:03:00:01:aa:bb:cc:dd:ee:03", `
+  prefix  = "fd00:214:0:100::/56"
+  options = [opnsense_kea_dhcpv6_option.test.id]`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(res, "duid", "00:03:00:01:aa:bb:cc:dd:ee:03"),
+					resource.TestCheckResourceAttr(res, "hw_address", ""),
+					resource.TestCheckResourceAttr(res, "prefix", "fd00:214:0:100::/56"),
+					resource.TestCheckResourceAttrPair(res, "options.0", "opnsense_kea_dhcpv6_option.test", "id"),
+					checkDataSourcePairs("opnsense_kea_dhcpv6_reservation", "duid", "hw_address", "prefix", "options.#"),
+				),
+			},
+			{ResourceName: res, ImportState: true, ImportStateVerify: true},
+			{
+				Config: testAccDhcpv6ReservationFieldsConfig("", `
+  hw_address = "aa:bb:cc:dd:ee:03"
+  prefix     = ""
+  options    = []`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(res, "duid", ""),
+					resource.TestCheckResourceAttr(res, "hw_address", "aa:bb:cc:dd:ee:03"),
+					resource.TestCheckResourceAttr(res, "prefix", ""),
+					resource.TestCheckResourceAttr(res, "options.#", "0"),
+				),
+			},
+			{
+				Config:           testAccDhcpv6ReservationFieldsConfig("", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+			},
+		},
+	})
+}
+
+func testAccDhcpv6ReservationFieldsConfig(duid, fields string) string {
+	return fmt.Sprintf(`
+resource "opnsense_kea_dhcpv6_option" "test" {
+  code        = 23
+  encoding    = "ipv6-address"
+  data        = "2001:db8::53"
+  description = "tf-acc kea v6 reservation fields option"
+}
+
+resource "opnsense_kea_dhcpv6_subnet" "test" {
+  subnet      = "fd00:214::/48"
+  interface   = "wan"
+  description = "tf-acc kea v6 reservation fields"
+}
+
+resource "opnsense_kea_dhcpv6_reservation" "test" {
+  subnet_id   = opnsense_kea_dhcpv6_subnet.test.id
+  ip_address  = "fd00:214::10"
+  duid        = %q
+  description = "tf-acc kea v6 reservation fields"%s
+}
+`, duid, fields) + dataSourceConfig("opnsense_kea_dhcpv6_reservation")
 }
