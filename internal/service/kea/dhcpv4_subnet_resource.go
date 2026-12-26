@@ -18,7 +18,7 @@ var dhcpv4SubnetDefinition = generic.Definition[kea.SubnetV4, dhcpv4SubnetResour
 	TypeName:    "dhcpv4_subnet",
 
 	ResourceSchema:   dhcpv4SubnetResourceSchema(),
-	DataSourceSchema: dhcpv4SubnetDataSourceSchema(),
+	DataSourceSchema: tools.DataSourceSchemaFromResource(dhcpv4SubnetResourceSchema(), "id"),
 
 	FromModel: convertDhcpv4SubnetSchemaToStruct,
 	ToModel:   convertDhcpv4SubnetStructToSchema,
@@ -72,6 +72,18 @@ func upgradeDhcpv4SubnetState(ctx context.Context) map[int64]resource.StateUpgra
 					TFTPBootfile:      oldState.TFTPBootfile,
 					Description:       oldState.Description,
 					Id:                oldState.Id,
+
+					Options:               types.SetNull(types.StringType),
+					Allocator:             types.StringNull(),
+					PingCheck:             types.BoolNull(),
+					Interface:             types.StringNull(),
+					MatchCode:             types.Int64Null(),
+					MatchEncoding:         types.StringNull(),
+					MatchData:             types.StringNull(),
+					SubnetId:              types.Int64Null(),
+					ClasslessStaticRoutes: types.SetNull(types.ObjectType{AttrTypes: keaClasslessStaticRouteTypes}),
+					V6OnlyPreferred:       types.Int64Null(),
+					V4Dnr:                 types.StringNull(),
 				}
 				resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 			},
