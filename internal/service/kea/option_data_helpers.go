@@ -170,6 +170,14 @@ func classlessStaticRoutesPtr(v types.Set) *string {
 	return &s
 }
 
+func boolPtr(v types.Bool) *string {
+	if v.IsUnknown() || v.IsNull() {
+		return nil
+	}
+	s := tools.BoolToString(v.ValueBool())
+	return &s
+}
+
 func deref[T any](p *T) T {
 	var zero T
 	if p == nil {
