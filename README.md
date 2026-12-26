@@ -165,7 +165,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Ipsec/Vti`                      | ✅        | ✅           |
 | `Kea/CtrlAgent`                  | ✅        | ✅           |
 | `Kea/Ddns`                       | ❌        | ❌           |
-| `Kea/Dhcpv4`                     | ❌        | ❌           |
+| `Kea/Dhcpv4`                     | ✅        | ✅           |
 | `Kea/Dhcpv4/Peer`                | ✅        | ✅           |
 | `Kea/Dhcpv4/Option`              | ✅        | ✅           |
 | `Kea/Dhcpv4/Reservation`         | ✅        | ✅           |
