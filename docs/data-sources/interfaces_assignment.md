@@ -14,28 +14,61 @@ Reads an interface assignment by identifier (e.g. `wan`, `lan`, `opt3`). Require
 
 ### Required
 
-- `id` (String) Technical identifier of the interface, used by hasync for example. E.g. `wan`, `lan`, `opt3`.
+- `id` (String) Technical identifier of the interface, used by hasync for example. Assigned by OPNsense, e.g. `opt3`. Use this wherever an interface is expected (firewall rules, gateways, DHCP).
 
 ### Read-Only
 
-- `block_bogons` (Boolean) When set, this option blocks traffic from IP addresses that are reserved (but not RFC 1918) or not yet assigned by IANA. Bogons are prefixes that should never appear in the Internet routing table, and obviously should not appear as the source address in any packets you receive.
-- `block_private` (Boolean) When set, this option blocks traffic from IP addresses that are reserved for private networks as per RFC 1918 as well as loopback, link-local and Carrier-grade NAT addresses. This option should only be set for WAN interfaces that use the public IP address space.
-- `description` (String) You may enter a description here for your reference (not parsed). This is the interface name.
-- `device` (String) Device name to connect this interface to.
-- `dhcp_hostname` (String) The value in this field is sent as the DHCP client identifier and hostname when requesting a DHCP lease. Some ISPs may require this (for client identification).
-- `enabled` (Boolean) Enable this interface.
-- `gateway_interface` (Boolean) If the destination is directly reachable via an interface requiring no intermediary system to act as a gateway, you can select this option which allows dynamic gateways to be created without direct target addresses. Some tunnel types support this.
-- `ipv4_address` (String) IPv4 address in CIDR notation.
-- `ipv4_gateway` (String) Select a gateway from the list to reply the incoming packets to the proper next hop on their way back and apply source NAT when configured. This is typically disabled for LAN type interfaces.
-- `ipv4_type` (String) The primary type for this interface for IPv4 communication.
-- `ipv6_address` (String) IPv6 address in CIDR notation.
-- `ipv6_gateway` (String) Select a gateway from the list to reply the incoming packets to the proper next hop on their way back. This is typically disabled for LAN type interfaces.
-- `ipv6_type` (String) The primary type for this interface for IPv6 communication.
-- `lock` (Boolean) Prevent interface removal.
-- `mss` (Number) If you enter a value in this field, then MSS clamping for TCP connections to the value entered above minus 40 (IPv4) or 60 (IPv6) will be in effect (TCP/IP header size). `-1` when unset.
-- `mtu` (Number) If you leave this field blank, the adapter's default MTU will be used. This is typically 1500 bytes but can vary in some circumstances. `-1` when the default is used.
-- `promiscuous` (Boolean) Put interface into permanently promiscuous mode. Only to be used for specific usecases requiring the interface to receive all packets being received. When unsure, leave this disabled.
-- `spoof_mac` (String) This field can be used to spoof the MAC address of the interface.
-- `track6_interface` (String) This selects the dynamic IPv6 WAN interface to track for configuration.
-- `track6_prefix_id` (String) The value in this field is the delegated hexadecimal IPv6 prefix ID. This determines the configurable /64 network ID based on the dynamic IPv6 connection.
+- `block_bogons` (Boolean) When set, this option blocks traffic from IP addresses that are reserved (but not RFC 1918) or not yet assigned by IANA. Bogons are prefixes that should never appear in the Internet routing table, and obviously should not appear as the source address in any packets you receive. Defaults to `false`.
+- `block_private` (Boolean) When set, this option blocks traffic from IP addresses that are reserved for private networks as per RFC 1918 as well as loopback, link-local and Carrier-grade NAT addresses. This option should only be set for WAN interfaces that use the public IP address space. Defaults to `false`.
+- `description` (String) You may enter a description here for your reference (not parsed). This is the interface name shown throughout the UI, e.g. `IOT`. Letters, digits and `_` only; must be unique. When unset, OPNsense shows the identifier (e.g. `OPT3`).
+- `device` (String) Device name to connect this interface to, e.g. `igc2`, `vlan0.10` (reference `opnsense_interfaces_vlan.device` only when you set that name explicitly; auto-generated names are not exposed), `wg0` (see `opnsense_wireguard_server.device`). A device can only be assigned once.
+- `dhcp6_assoc_pd` (Number) The ID to use for prefix request identity association if required to be non-standard. Unset keeps the firewall's value. `-1` clears it.
+- `dhcp6_ia_pd_len` (String) The value in this field is the delegated prefix length provided by the DHCPv6 server: `48` to `64`, or `none`. Only stored when `ipv6_type` is `dhcp6`. OPNsense defaults to `64`. Unset keeps the firewall's value.
+- `dhcp6_ia_pd_send_hint` (Boolean) Send an IPv6 prefix hint to indicate the desired prefix size for delegation. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `dhcp6_information_only` (Boolean) Prevent asking for an IPv6 address, only request configuration parameters like DNS etc. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `dhcp6_interface_id` (String) The value in this field is the numeric IPv6 interface ID used to construct the lower part of the resulting IPv6 prefix address. Setting a hex value will use that fixed value in its lower address part. Please note the maximum usable value is 0x7fffffffffffffff due to a PHP integer restriction. Lowercase hex without leading zeros. Unset keeps the firewall's value. `""` clears it.
+- `dhcp6_prefix_id` (String) The value in this field is the delegated hexadecimal IPv6 prefix ID. This determines the configurable /64 network ID based on the dynamic IPv6 connection. Lowercase hex without leading zeros, e.g. `0x1`. Unset keeps the firewall's value. `""` clears it.
+- `dhcp6_prefix_only` (Boolean) Only request an IPv6 prefix; do not request an IPv6 address. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `dhcp6_rapid_commit` (Boolean) Send a rapid-commit option in solicit messages and wait for an immediate reply instead of advertisements. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `dhcp6_request_dns` (Boolean) Request DNS configuration from the server. Only stored when `ipv6_type` is `dhcp6`. A DHCPv6 interface created through the API gets `false`. Unset keeps the firewall's value.
+- `dhcp6_request_options` (String) Options to request from the server, one per line. Unset keeps the firewall's value. `""` clears it.
+- `dhcp6_send_options` (String) Options to send to the server, one per line. Unset keeps the firewall's value. `""` clears it.
+- `dhcp6_vlan_priority` (Number) Certain ISPs may require that DHCPv6 requests are sent with a specific VLAN priority (PCP, `0` to `7`). Empty means disabled. Unset keeps the firewall's value. `-1` clears it.
+- `dhcp_alias_address` (String) The value in this field is used as a fixed alias IPv4 address by the DHCP client. Unset keeps the firewall's value. `""` clears it.
+- `dhcp_alias_subnet` (Number) The value in this field is used as a fixed alias IPv4 subnet by the DHCP client. Accepts `1` to `32`. Unset keeps the firewall's value. `-1` clears it.
+- `dhcp_honour_mtu` (Boolean) An ISP may incorrectly set an MTU value which can cause intermittent network disruption. By default this value will be ignored. Setting this option will allow to apply the MTU supplied by the ISP instead. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `dhcp_hostname` (String) The value in this field is sent as the DHCP client identifier and hostname when requesting a DHCP lease. Some ISPs may require this (for client identification). Used when `ipv4_type` is `dhcp`.
+- `dhcp_reject_from` (Set of String) If there are certain upstream DHCP servers that should be ignored, place the IP addresses of the DHCP servers to be ignored here. This is useful for rejecting leases from cable modems that offer private IPs when they lose upstream sync. `[]` clears the list. Unset keeps the firewall's value.
+- `dhcp_request_options` (String) Options to request from the server, one per line. Unset keeps the firewall's value. `""` clears it.
+- `dhcp_send_options` (String) Options to send to the server, one per line. Unset keeps the firewall's value. `""` clears it.
+- `dhcp_vlan_priority` (Number) Certain ISPs may require that DHCPv4 requests are sent with a specific VLAN priority (PCP, `0` to `7`). Empty means disabled. Unset keeps the firewall's value. `-1` clears it.
+- `dhcpd6_track6_allow_override` (Boolean) If this option is set, you will be able to manually set the DHCPv6 and Router Advertisements service for this interface. Use with care. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `disable_checksum_offloading` (Boolean) Checking this option will disable hardware checksum offloading. Checksum offloading is broken in some hardware, particularly some Realtek cards. Rarely, drivers may have problems with checksum offloading and some specific NICs. Needs `hw_settings_overwrite`. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `disable_large_receive_offloading` (Boolean) Checking this option will disable hardware large receive offloading (LRO). This offloading is broken in some hardware drivers, and may impact performance with some specific NICs. Needs `hw_settings_overwrite`. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `disable_segmentation_offloading` (Boolean) Checking this option will disable hardware TCP segmentation offloading (TSO, TSO4, TSO6). This offloading is broken in some hardware drivers, and may impact performance with some specific NICs. Needs `hw_settings_overwrite`. OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `enabled` (Boolean) Enable this interface. Defaults to `true`.
+- `gateway_6rd` (String) The value in this field is 6RD IPv4 gateway address assigned by your ISP. Unset keeps the firewall's value. `""` clears it.
+- `gateway_interface` (Boolean) If the destination is directly reachable via an interface requiring no intermediary system to act as a gateway, you can select this option which allows dynamic gateways to be created without direct target addresses. Some tunnel types support this. Useful for VPN interfaces such as WireGuard. Defaults to `false`.
+- `hw_settings_overwrite` (Boolean) Overwrite custom interface hardware settings with settings specified below (`disable_*_offloading`, `vlan_hw_filter`). OPNsense defaults to `false`. Unset keeps the firewall's value.
+- `ipv4_address` (String) IPv4 address in CIDR notation, e.g. `10.10.0.1/24`. Required when `ipv4_type` is `staticv4`.
+- `ipv4_gateway` (String) Select a gateway from the list to reply the incoming packets to the proper next hop on their way back and apply source NAT when configured. This is typically disabled for LAN type interfaces. Takes a gateway name, e.g. `opnsense_gateway.wan2.name`. Note: a gateway references its interface, so setting both creates a cycle; prefer `opnsense_gateway.upstream`.
+- `ipv4_type` (String) The primary type for this interface for IPv4 communication. This resource supports `staticv4` or `dhcp`. Leave unset for none.
+- `ipv6_address` (String) IPv6 address in CIDR notation. Required when `ipv6_type` is `staticv6`.
+- `ipv6_gateway` (String) Select a gateway from the list to reply the incoming packets to the proper next hop on their way back. This is typically disabled for LAN type interfaces. Takes a gateway name.
+- `ipv6_type` (String) The primary type for this interface for IPv6 communication. This resource supports `staticv6`, `dhcp6`, `slaac`, `linklocal`, `idassoc6`, `track6` or `6rd`. Leave unset for none.
+- `lock` (Boolean) Prevent interface removal. The provider clears the lock itself before destroying. Defaults to `false` (OPNsense's UI defaults to `true`).
+- `media` (String) Media (speed and duplex) for this device, as offered by OPNsense (e.g. `autoselect`). Empty is the default (no preference, typically autoselect). Unset keeps the firewall's value. `""` clears it.
+- `mss` (Number) If you enter a value in this field, then MSS clamping for TCP connections to the value entered above minus 40 (IPv4) or 60 (IPv6) will be in effect (TCP/IP header size). Accepts `576` to `65535`. Set to `-1` to use the device default. Defaults to `-1`.
+- `mtu` (Number) If you leave this field blank, the adapter's default MTU will be used. This is typically 1500 bytes but can vary in some circumstances. Accepts `576` to `65535`. Set to `-1` to use the device default. Defaults to `-1`.
+- `prefix_6rd` (String) The value in this field is the 6RD IPv6 prefix assigned by your ISP. e.g. `2001:db8::/32`. Unset keeps the firewall's value. `""` clears it.
+- `prefix_6rd_v4addr` (String) The value in this field is the 6RD IPv4 prefix address. Optionally overrides the automatic detection. Unset keeps the firewall's value. `""` clears it.
+- `prefix_6rd_v4plen` (Number) The value in this field is the 6RD IPv4 prefix length. A value of 0 means we embed the entire IPv4 address in the 6RD prefix. Unset keeps the firewall's value. `-1` clears it.
+- `promiscuous` (Boolean) Put interface into permanently promiscuous mode. Only to be used for specific usecases requiring the interface to receive all packets being received. When unsure, leave this disabled. Defaults to `false`.
+- `spoof_mac` (String) This field can be used to spoof the MAC address of the interface. Enter a MAC address in the following format: `xx:xx:xx:xx:xx:xx` or leave blank if unsure. This may only be required e.g. with certain cable connections on a WAN interface. When used on a single VLAN interface the setting "Promiscuous mode" (`promiscuous`) is required for this to work. Alternatively, the parent interface MAC can be spoofed applying the MAC address to all attached VLAN children automatically.
+- `track6_assoc_pd` (Number) The ID to use for prefix request identity association if required to be non-standard. Unset keeps the firewall's value. `-1` clears it.
+- `track6_interface` (String) This selects the dynamic IPv6 WAN interface to track for configuration. Used when `ipv6_type` is `idassoc6` or `track6`, e.g. `wan`.
+- `track6_interface_id` (String) The value in this field is the numeric IPv6 interface ID used to construct the lower part of the resulting IPv6 prefix address. Setting a hex value will use that fixed value in its lower address part. Please note the maximum usable value is 0x7fffffffffffffff due to a PHP integer restriction. Lowercase hex without leading zeros. Unset keeps the firewall's value. `""` clears it.
+- `track6_prefix_id` (String) The value in this field is the delegated hexadecimal IPv6 prefix ID. This determines the configurable /64 network ID based on the dynamic IPv6 connection. Give it as a hex value, e.g. `0x1`.
+- `track6_prefix_range` (Number) The value in this field is the length of the reserved prefix range for downstream prefix delegation. The range starts at the given prefix ID. The default is to only reserve the given prefix ID. Unset keeps the firewall's value. `-1` clears it.
+- `vlan_hw_filter` (String) Set usage of VLAN hardware filtering. This hardware acceleration may be broken in a particular device driver, or may impact performance. One of `enabled`, `disabled` or `default` (leave the driver default). Needs `hw_settings_overwrite`. OPNsense defaults to `enabled`. Unset keeps the firewall's value.
 
