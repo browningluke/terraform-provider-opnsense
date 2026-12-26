@@ -12,6 +12,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		generic.NewResource(aclDefinition),
 		generic.NewResource(domainDefinition),
+		generic.NewResource(recordDefinition),
 	}
 }
 
@@ -19,5 +20,6 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		generic.NewDataSource(aclDefinition),
 		generic.NewDataSource(domainDefinition),
+		generic.NewDataSource(recordDefinition),
 	}
 }

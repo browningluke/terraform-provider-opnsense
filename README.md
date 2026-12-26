@@ -223,6 +223,7 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 | `Acmeclient/Action`            | ✅        | ✅           |
 | `Bind/Acl`                     | ✅        | ✅           |
 | `Bind/Domain`                  | ✅        | ✅           |
+| `Bind/Record`                  | ✅        | ✅           |
 | `Caddy/General`                | ✅        | ✅           |
 | `Caddy/Domain`                 | ✅        | ✅           |
 | `Caddy/Subdomain`              | ✅        | ✅           |
