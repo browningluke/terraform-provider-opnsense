@@ -37,6 +37,9 @@ var assignmentDefinition = generic.Definition[interfaces.Assignment, assignmentR
 			validators.RequiredWhenStringEqualsOneOf(path.MatchRoot("ipv4_address"), path.MatchRoot("ipv4_type"), []string{"staticv4"}),
 			validators.RequiredWhenStringEqualsOneOf(path.MatchRoot("ipv6_address"), path.MatchRoot("ipv6_type"), []string{"staticv6"}),
 			validators.RequiredWhenStringEqualsOneOf(path.MatchRoot("track6_interface"), path.MatchRoot("ipv6_type"), []string{"track6", "idassoc6"}),
+			// OPNsense only stores these for DHCPv6 and reads its default back otherwise.
+			validators.RequiresStringEqualsOneOf(path.MatchRoot("dhcp6_ia_pd_len"), path.MatchRoot("ipv6_type"), []string{"dhcp6"}),
+			validators.RequiresStringEqualsOneOf(path.MatchRoot("dhcp6_request_dns"), path.MatchRoot("ipv6_type"), []string{"dhcp6"}),
 		}
 	},
 
