@@ -136,7 +136,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Firewall/One-to-One NAT`        | ✅        | ✅           |
 | `Hostdiscovery/Settings`         | ✅        | ✅           |
 | `IDS/Settings`                   | ✅        | ✅           |
-| `IDS/Settings/Policy`            | ❌        | ❌           |
+| `IDS/Settings/Policy`            | ✅        | ✅           |
 | `IDS/Settings/Rule`              | ❌        | ❌           |
 | `IDS/Settings/Ruleset`           | ✅        | ✅           |
 | `Interfaces/Assignment`          | ✅        | ✅           |
