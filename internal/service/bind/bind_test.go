@@ -32,7 +32,7 @@ func testAccCheckPair(typ string, attrs ...string) resource.TestCheckFunc {
 
 func TestAccBindDataSources_NotFound(t *testing.T) {
 	bindPreCheck(t)
-	for _, typ := range []string{"opnsense_bind_acl"} {
+	for _, typ := range []string{"opnsense_bind_acl", "opnsense_bind_domain"} {
 		t.Run(typ, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
 				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
