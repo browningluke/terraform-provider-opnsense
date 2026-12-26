@@ -167,11 +167,11 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Kea/Ddns`                       | ❌        | ❌           |
 | `Kea/Dhcpv4`                     | ❌        | ❌           |
 | `Kea/Dhcpv4/Peer`                | ✅        | ✅           |
-| `Kea/Dhcpv4/Option`              | ❌        | ❌           |
+| `Kea/Dhcpv4/Option`              | ✅        | ✅           |
 | `Kea/Dhcpv4/Reservation`         | ✅        | ✅           |
 | `Kea/Dhcpv4/Subnet`              | ✅        | ✅           |
 | `Kea/Dhcpv6`                     | ❌        | ❌           |
-| `Kea/Dhcpv6/Option`              | ❌        | ❌           |
+| `Kea/Dhcpv6/Option`              | ✅        | ✅           |
 | `Kea/Dhcpv6/PD Pool`             | ✅        | ✅           |
 | `Kea/Dhcpv6/Peer`                | ✅        | ✅           |
 | `Kea/Dhcpv6/Reservation`         | ✅        | ✅           |
