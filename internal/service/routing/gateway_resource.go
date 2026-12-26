@@ -3,6 +3,7 @@ package routing
 import (
 	"context"
 
+	"github.com/browningluke/opnsense-go/pkg/errs"
 	"github.com/browningluke/opnsense-go/pkg/opnsense"
 	"github.com/browningluke/opnsense-go/pkg/routing"
 	"github.com/browningluke/terraform-provider-opnsense/internal/provider/generic"
@@ -28,7 +29,12 @@ var gatewayDefinition = generic.Definition[routing.Gateway, gatewayResourceModel
 		return c.Routing().AddGateway(ctx, g)
 	},
 	Read: func(ctx context.Context, c opnsense.Client, id string) (*routing.Gateway, error) {
-		return c.Routing().GetGateway(ctx, id)
+		g, err := c.Routing().GetGateway(ctx, id)
+		// get_gateway answers an unknown UUID with the model defaults; a stored gateway always has a name.
+		if err == nil && g.Name == "" {
+			return nil, errs.ErrNotFound
+		}
+		return g, err
 	},
 	Update: func(ctx context.Context, c opnsense.Client, id string, g *routing.Gateway) error {
 		return c.Routing().UpdateGateway(ctx, id, g)
