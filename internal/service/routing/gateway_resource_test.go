@@ -111,7 +111,10 @@ func TestAccRoutingGatewayResource_disabledInterface(t *testing.T) {
 			},
 			{
 				Config: testAccGatewayDisabledInterfaceConfig(false),
-				Check:  resource.TestCheckResourceAttrPair("opnsense_gateway.vlan", "interface", "opnsense_interfaces_assignment.gw", "id"),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("opnsense_gateway.vlan", "interface", "opnsense_interfaces_assignment.gw", "id"),
+					resource.TestCheckResourceAttrPair("data.opnsense_gateway.vlan", "interface", "opnsense_interfaces_assignment.gw", "id"),
+				),
 			},
 			{
 				ResourceName:      "opnsense_gateway.vlan",
@@ -144,9 +147,10 @@ resource "opnsense_gateway" "vlan" {
   name      = "TFACC_GW_VLAN"
   interface = opnsense_interfaces_assignment.gw.id
   gateway   = "198.51.100.254"
+}
 
-  # Created while the interface is enabled; only the interface changes after.
-  depends_on = [opnsense_interfaces_assignment.gw]
+data "opnsense_gateway" "vlan" {
+  id = opnsense_gateway.vlan.id
 }
 `, enabled)
 }
