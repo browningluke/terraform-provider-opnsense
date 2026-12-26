@@ -3,12 +3,12 @@
 page_title: "opnsense_hostdiscovery_settings Data Source - terraform-provider-opnsense"
 subcategory: ""
 description: |-
-  Read the host discovery (Hostwatch) settings.
+  Host discovery settings (Interfaces > Hostwatch > Settings): the hostwatch service records the hosts seen on the network. This is a singleton that always exists, so it must be imported before Terraform manages it (id = "hostdiscovery_settings"); destroying it only removes it from state.
 ---
 
 # opnsense_hostdiscovery_settings (Data Source)
 
-Read the host discovery (Hostwatch) settings.
+Host discovery settings (Interfaces > Hostwatch > Settings): the hostwatch service records the hosts seen on the network. This is a singleton that always exists, so it must be imported before Terraform manages it (`id = "hostdiscovery_settings"`); destroying it only removes it from state.
 
 ## Example Usage
 
@@ -21,11 +21,11 @@ data "opnsense_hostdiscovery_settings" "settings" {}
 
 ### Read-Only
 
-- `enabled` (Boolean) Whether host discovery is enabled.
-- `expire_ipv4_interval` (Number) Seconds after which an unseen IPv4 host is removed (`-1` for the default).
-- `expire_ipv6_interval` (Number) Seconds after which an unseen IPv6 host is removed (`-1` for the default).
-- `id` (String) Fixed identifier, always `hostdiscovery_settings`.
-- `interfaces` (Set of String) Interface identifiers that are watched (empty means all).
-- `promiscuous` (Boolean) Whether the interfaces are put in promiscuous mode.
-- `skip_networks` (Set of String) Networks that are ignored.
-- `verbose` (Boolean) Whether verbose logging is written.
+- `enabled` (Boolean) Enable the "hostwatch" service to discover network hosts. Unset keeps the current value.
+- `expire_ipv4_interval` (Number) Remove registrations after a defined number of seconds with a minimum of 3600 (1 hour). When unset, addresses will be archived indefinitely and reported when seen again after a longer period of time. `-1` means unset in OPNsense. Unset keeps the current value.
+- `expire_ipv6_interval` (Number) Remove registrations after a defined number of seconds with a minimum of 3600 (1 hour). When unset, addresses will be archived indefinitely and reported when seen again after a longer period of time. `-1` means unset in OPNsense. Unset keeps the current value.
+- `id` (String) Always `hostdiscovery_settings`.
+- `interfaces` (Set of String) Limit host discovery to the interfaces selected here (identifiers such as `lan` or `opt1`). Empty means all interfaces. Unset keeps the current value.
+- `promiscuous` (Boolean) Listening for network packets not targeted directly at us. Unset keeps the current value.
+- `skip_networks` (Set of String) Ignore the selected networks (CIDR). Unset keeps the current value.
+- `verbose` (Boolean) Verbosity mode, send more detailed information to the log. Unset keeps the current value.
