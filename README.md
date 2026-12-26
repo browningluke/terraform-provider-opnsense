@@ -148,7 +148,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `Interfaces/Neighbor`            | ✅        | ✅           |
 | `Interfaces/Overview`            |          | ✅           |
 | `Interfaces/Settings`            | ✅        | ✅           |
-| `Interfaces/Tap`                 | ❌        | ❌           |
+| `Interfaces/Tap`                 | ✅        | ✅           |
 | `Interfaces/Vip`                 | ✅        | ✅           |
 | `Interfaces/Vlan`                | ✅        | ✅           |
 | `Interfaces/Vxlan`               | ✅        | ✅           |

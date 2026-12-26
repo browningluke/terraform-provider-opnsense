@@ -12,6 +12,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		generic.NewResource(assignmentDefinition),
 		generic.NewSingletonResource(settingsDefinition),
+		generic.NewResource(tapDefinition),
 		newVipResource,
 		newVlanResource,
 		newBridgeResource,
@@ -27,6 +28,7 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		generic.NewDataSource(assignmentDefinition),
 		generic.NewDataSource(settingsDefinition),
+		generic.NewDataSource(tapDefinition),
 		newVipDataSource,
 		newVlanDataSource,
 		newBridgeDataSource,
