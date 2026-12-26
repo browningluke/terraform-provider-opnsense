@@ -12,6 +12,7 @@ func Resources(ctx context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		generic.NewResource(groupDefinition),
 		generic.NewResource(userDefinition),
+		generic.NewResource(userApiKeyDefinition),
 		newPrivilegeResource,
 	}
 }
@@ -20,6 +21,7 @@ func DataSources(ctx context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
 		generic.NewDataSource(groupDefinition),
 		generic.NewDataSource(userDefinition),
+		generic.NewDataSource(userApiKeyDefinition),
 		newPrivilegeDataSource,
 	}
 }

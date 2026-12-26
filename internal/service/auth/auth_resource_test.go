@@ -286,7 +286,7 @@ data "opnsense_auth_user" "u" {
 }
 
 func TestAccAuthDataSources_NotFound(t *testing.T) {
-	for _, typ := range []string{"opnsense_auth_group", "opnsense_auth_user"} {
+	for _, typ := range []string{"opnsense_auth_group", "opnsense_auth_user", "opnsense_auth_user_api_key"} {
 		t.Run(typ, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
 				PreCheck:                 func() { acctest.AccPreCheck(t) },
