@@ -138,7 +138,7 @@ This provider is actively expanding to cover the OPNsense API. The tables below 
 | `IDS/Settings`                   | ✅        | ✅           |
 | `IDS/Settings/Policy`            | ❌        | ❌           |
 | `IDS/Settings/Rule`              | ❌        | ❌           |
-| `IDS/Settings/Ruleset`           | ❌        | ❌           |
+| `IDS/Settings/Ruleset`           | ✅        | ✅           |
 | `Interfaces/Assignment`          | ✅        | ✅           |
 | `Interfaces/Bridge`              | ✅        | ✅           |
 | `Interfaces/Gif`                 | ✅        | ✅           |
