@@ -29,6 +29,7 @@ import (
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/ntopng"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/openvpn"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/quagga"
+	"github.com/browningluke/terraform-provider-opnsense/internal/service/radvd"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/redis"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/routes"
 	"github.com/browningluke/terraform-provider-opnsense/internal/service/routing"
@@ -328,6 +329,7 @@ func (p *opnsenseProvider) Resources(ctx context.Context) []func() resource.Reso
 		ntopng.Resources(ctx),
 		openvpn.Resources(ctx),
 		quagga.Resources(ctx),
+		radvd.Resources(ctx),
 		redis.Resources(ctx),
 		routes.Resources(ctx),
 		routing.Resources(ctx),
@@ -370,6 +372,7 @@ func (p *opnsenseProvider) DataSources(ctx context.Context) []func() datasource.
 		ntopng.DataSources(ctx),
 		openvpn.DataSources(ctx),
 		quagga.DataSources(ctx),
+		radvd.DataSources(ctx),
 		redis.DataSources(ctx),
 		routes.DataSources(ctx),
 		routing.DataSources(ctx),
