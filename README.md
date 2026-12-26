@@ -221,6 +221,7 @@ The following is a non-exhaustive list of the plugin APIs OPNsense supports. The
 | `Acmeclient/Validation`        | ✅        | ✅           |
 | `Acmeclient/Certificates`      | ✅        | ✅           |
 | `Acmeclient/Action`            | ✅        | ✅           |
+| `Bind/General`                 | ✅        | ✅           |
 | `Bind/Acl`                     | ✅        | ✅           |
 | `Bind/Domain`                  | ✅        | ✅           |
 | `Bind/Record`                  | ✅        | ✅           |
