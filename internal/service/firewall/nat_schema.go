@@ -2,7 +2,6 @@ package firewall
 
 import (
 	"regexp"
-	"sort"
 
 	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/firewall"
@@ -224,14 +223,14 @@ func natResourceSchema() schema.Schema {
 				Default:             booldefault.StaticBool(false),
 			},
 			"no_sync": schema.BoolAttribute{
-				MarkdownDescription: "When enabled, this rule is excluded from HA synchronization. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.",
+				MarkdownDescription: "Exclude this item from the HA synchronization process. An already existing item with the same UUID on the synchronization target will not be altered or deleted as long as this is active. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.",
 				Optional:            true,
 				Computed:            true,
 
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"categories": schema.SetAttribute{
-				MarkdownDescription: "For grouping purposes, provide the IDs of multiple categories here to organize items. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `[]`.",
+				MarkdownDescription: "For grouping purposes you may select multiple groups here to organize items (category IDs). When unset, Terraform keeps the value configured in OPNsense; a new rule gets `[]`.",
 				Optional:            true,
 				Computed:            true,
 				ElementType:         types.StringType,
@@ -239,7 +238,7 @@ func natResourceSchema() schema.Schema {
 				PlanModifiers:       []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
 			},
 			"pool_options": schema.StringAttribute{
-				MarkdownDescription: "How traffic is distributed when multiple translation addresses are used: `round-robin`, `round-robin sticky-address`, `random`, `random sticky-address`, `source-hash` or `bitmask`. `\"\"` uses the default (round-robin). When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
+				MarkdownDescription: "Choose how traffic is distributed when multiple translation addresses are used: `round-robin`, `round-robin sticky-address`, `random`, `random sticky-address`, `source-hash` or `bitmask`. When nothing is selected (`\"\"`), the current default is round-robin. OPNsense 26.7.4 and later; older versions read it back as `\"\"`. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
 				Validators: []validator.String{stringvalidator.OneOf("", "round-robin", "round-robin sticky-address",
@@ -247,28 +246,28 @@ func natResourceSchema() schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"pool_options_source_hash_key": schema.StringAttribute{
-				MarkdownDescription: "Key that keeps source hash mappings stable across ruleset reloads (`pool_options = \"source-hash\"`): `0x` followed by 32 hexadecimal digits. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
+				MarkdownDescription: "Optionally specify a key to keep Source Hash mappings stable across ruleset reloads (`pool_options = \"source-hash\"`). Enter 0x followed by 32 hexadecimal digits. OPNsense 26.7.6 and later; older versions read it back as `\"\"`. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
 				Validators:          []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^(0x[0-9a-fA-F]{32})?$`), "must be 0x followed by 32 hexadecimal digits")},
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"endpoint_independent": schema.BoolAttribute{
-				MarkdownDescription: "When enabled, \"full-cone\" NAT is used: the NAT address and port are mapped to the same ones based on the UDP source. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.",
+				MarkdownDescription: "Enables \"full-cone\" NAT behavior by mapping the NAT address and port to the same ones based on their UDP source. OPNsense 26.7.2 and later; older versions read it back as `false`. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `false`.",
 				Optional:            true,
 				Computed:            true,
 
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"set_local_tag": schema.StringAttribute{
-				MarkdownDescription: "Tag packets matching this rule with this string, to match them in other NAT or filter rules. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
+				MarkdownDescription: "You can mark a packet matching this rule and use this mark to match on other NAT/filter rules. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
 
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"match_local_tag": schema.StringAttribute{
-				MarkdownDescription: "Only match packets that are already tagged with this string. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
+				MarkdownDescription: "Used to specify that packets must already be tagged with the given tag in order to match the rule. When unset, Terraform keeps the value configured in OPNsense; a new rule gets `\"\"`.",
 				Optional:            true,
 				Computed:            true,
 
@@ -397,11 +396,7 @@ func natDataSourceSchema() dschema.Schema {
 }
 
 func convertNATSchemaToStruct(d *natResourceModel) (*firewall.NAT, error) {
-	categories := []string{}
-	if !d.Categories.IsNull() && !d.Categories.IsUnknown() {
-		categories = tools.SetToStringSlice(d.Categories)
-		sort.Strings(categories)
-	}
+	categories := api.SelectedMapList(tools.SetToStringSlice(d.Categories))
 
 	return &firewall.NAT{
 		Enabled:           tools.BoolToString(d.Enabled.ValueBool()),
@@ -422,13 +417,14 @@ func convertNATSchemaToStruct(d *natResourceModel) (*firewall.NAT, error) {
 		Log:               tools.BoolToString(d.Log.ValueBool()),
 		Description:       d.Description.ValueString(),
 
+		// An unknown value (create with the attribute unset) is sent as OPNsense's default: false, [] or "".
 		NoSync:                   tools.BoolToString(d.NoSync.ValueBool()),
-		Categories:               api.SelectedMapList(categories),
-		PoolOptions:              api.SelectedMap(d.PoolOptions.ValueString()),
-		PoolOptionsSourceHashKey: d.PoolOptionsSourceHashKey.ValueString(),
+		Categories:               &categories,
+		PoolOptions:              (*api.SelectedMap)(d.PoolOptions.ValueStringPointer()),
+		PoolOptionsSourceHashKey: d.PoolOptionsSourceHashKey.ValueStringPointer(),
 		EndpointIndependent:      tools.BoolToString(d.EndpointIndependent.ValueBool()),
-		SetLocalTag:              d.SetLocalTag.ValueString(),
-		MatchLocalTag:            d.MatchLocalTag.ValueString(),
+		SetLocalTag:              d.SetLocalTag.ValueStringPointer(),
+		MatchLocalTag:            d.MatchLocalTag.ValueStringPointer(),
 	}, nil
 }
 
@@ -459,11 +455,19 @@ func convertNATStructToSchema(d *firewall.NAT) (*natResourceModel, error) {
 		Description: tools.StringOrNull(d.Description),
 
 		NoSync:                   types.BoolValue(tools.StringToBool(d.NoSync)),
-		Categories:               tools.StringSliceToSet(d.Categories),
-		PoolOptions:              types.StringValue(d.PoolOptions.String()),
-		PoolOptionsSourceHashKey: types.StringValue(d.PoolOptionsSourceHashKey),
+		Categories:               tools.StringSliceToSet(derefOr(d.Categories, nil)),
+		PoolOptions:              types.StringValue(string(derefOr(d.PoolOptions, ""))),
+		PoolOptionsSourceHashKey: types.StringValue(derefOr(d.PoolOptionsSourceHashKey, "")),
 		EndpointIndependent:      types.BoolValue(tools.StringToBool(d.EndpointIndependent)),
-		SetLocalTag:              types.StringValue(d.SetLocalTag),
-		MatchLocalTag:            types.StringValue(d.MatchLocalTag),
+		SetLocalTag:              types.StringValue(derefOr(d.SetLocalTag, "")),
+		MatchLocalTag:            types.StringValue(derefOr(d.MatchLocalTag, "")),
 	}, nil
+}
+
+// derefOr returns *p, or def when OPNsense did not return the field (older versions).
+func derefOr[T any](p *T, def T) T {
+	if p == nil {
+		return def
+	}
+	return *p
 }
