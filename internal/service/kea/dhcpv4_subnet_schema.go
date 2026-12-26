@@ -4,11 +4,12 @@ import (
 	"context"
 	"strings"
 
+	"github.com/browningluke/opnsense-go/pkg/api"
 	"github.com/browningluke/opnsense-go/pkg/kea"
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
@@ -44,6 +45,18 @@ type dhcpv4SubnetResourceModel struct {
 	NextServer   types.String `tfsdk:"next_server"`
 	TFTPServer   types.String `tfsdk:"tftp_server"`
 	TFTPBootfile types.String `tfsdk:"tftp_bootfile"`
+
+	Options               types.Set    `tfsdk:"options"`
+	Allocator             types.String `tfsdk:"allocator"`
+	PingCheck             types.Bool   `tfsdk:"ping_check"`
+	Interface             types.String `tfsdk:"interface"`
+	MatchCode             types.Int64  `tfsdk:"match_code"`
+	MatchEncoding         types.String `tfsdk:"match_encoding"`
+	MatchData             types.String `tfsdk:"match_data"`
+	SubnetId              types.Int64  `tfsdk:"subnet_id"`
+	ClasslessStaticRoutes types.Set    `tfsdk:"classless_static_routes"`
+	V6OnlyPreferred       types.Int64  `tfsdk:"v6_only_preferred"`
+	V4Dnr                 types.String `tfsdk:"v4_dnr"`
 
 	Description types.String `tfsdk:"description"`
 
@@ -169,6 +182,23 @@ func dhcpv4SubnetResourceSchema() schema.Schema {
 				Computed:            true,
 				Default:             stringdefault.StaticString(""),
 			},
+			"options": keaComputedSet("Select custom DHCPv4 options (`opnsense_kea_dhcpv4_option` IDs) to offer to the clients."),
+			"allocator": keaComputedString("Select allocator method to use when offering leases to clients: `iterative`, `random`, `flq`, or `\"\"` for the Kea default.",
+				stringvalidator.OneOf("", "iterative", "random", "flq")),
+			"ping_check": keaComputedBool("When enabled, the DHCP server will use a ping to ensure that an address is not in use before allocating it to a host. OPNsense 26.7 and later."),
+			"interface": keaComputedString("Bind this subnet to an interface (e.g. `lan`, or `\"\"` for none). Subnets selecting the same interface are grouped into a shared network. " +
+				"This is useful if multiple different subnets should be served from the same interface. OPNsense 26.7 and later."),
+			"match_code": keaComputedInt64("Only clients sending this DHCP option code with matching `match_data` may use this subnet. `-1` allows clients regardless of their DHCP options. OPNsense 26.7 and later.",
+				int64validator.Any(int64validator.OneOf(-1), int64validator.Between(1, 254))),
+			"match_encoding": keaComputedString("Encoding used to evaluate the match condition, same values as `opnsense_kea_dhcpv4_option.encoding`, or `\"\"`. OPNsense 26.7 and later.",
+				stringvalidator.OneOf(append([]string{""}, keaOptionEncodings...)...)),
+			"match_data": keaComputedString("Data to match against the DHCP option given by `match_code`. OPNsense 26.7 and later."),
+			"subnet_id": keaComputedInt64("ID used to identify this subnet and its leases in the running configuration. OPNsense assigns the next free ID when it is not set. `-1` on OPNsense versions before 26.7, which have no subnet IDs.",
+				int64validator.Any(int64validator.OneOf(-1), int64validator.Between(1, 4294967294))),
+			"classless_static_routes": keaClasslessStaticRoutesAttribute(),
+			"v6_only_preferred": keaComputedInt64("IPv6-only Preferred (option 108): the number of seconds for which the client should disable DHCPv4. The minimum value is 300 seconds. `-1` does not send the option.",
+				int64validator.Any(int64validator.OneOf(-1), int64validator.AtLeast(300))),
+			"v4_dnr": keaComputedString("DNR (Discovery of Network-designated Resolvers) option content, only single backslashes required. See the Kea documentation for option `v4-dnr` to understand the syntax."),
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Optional description here for your reference (not parsed).",
 				Optional:            true,
@@ -181,101 +211,6 @@ func dhcpv4SubnetResourceSchema() schema.Schema {
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
-			},
-		},
-	}
-}
-
-func dhcpv4SubnetDataSourceSchema() dschema.Schema {
-	return dschema.Schema{
-		MarkdownDescription: "Configure DHCPv4 subnets for Kea.",
-
-		Attributes: map[string]dschema.Attribute{
-			"id": dschema.StringAttribute{
-				MarkdownDescription: "UUID of the resource.",
-				Required:            true,
-			},
-			"subnet": dschema.StringAttribute{
-				MarkdownDescription: "Subnet in use (e.g. `\"192.0.2.64/26\"`).",
-				Computed:            true,
-			},
-			"pools": dschema.SetAttribute{
-				MarkdownDescription: "Set of pools in range or subnet format.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"valid_lifetime": dschema.Int64Attribute{
-				MarkdownDescription: "Valid lifetime for leases in this subnet, in seconds.",
-				Computed:            true,
-			},
-			"match_client_id": dschema.BoolAttribute{
-				MarkdownDescription: "Whether to match on client-identifier.",
-				Computed:            true,
-			},
-			"auto_collect": dschema.BoolAttribute{
-				MarkdownDescription: "Automatically update option data from the GUI for relevant attributes.",
-				Computed:            true,
-			},
-			"routers": dschema.SetAttribute{
-				MarkdownDescription: "Default gateways to offer to the clients.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"static_routes": dschema.SetNestedAttribute{
-				MarkdownDescription: "Static routes that the client should install in its routing cache.",
-				Computed:            true,
-				NestedObject: dschema.NestedAttributeObject{
-					Attributes: map[string]dschema.Attribute{
-						"destination_ip": dschema.StringAttribute{
-							MarkdownDescription: "Destination IP address for static route.",
-							Computed:            true,
-						},
-						"router_ip": dschema.StringAttribute{
-							MarkdownDescription: "Gateway IP for static route.",
-							Computed:            true,
-						},
-					},
-				},
-			},
-			"dns_servers": dschema.SetAttribute{
-				MarkdownDescription: "DNS servers to offer to the clients.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"domain_name": dschema.StringAttribute{
-				MarkdownDescription: "Domain name to offer to the client.",
-				Computed:            true,
-			},
-			"domain_search": dschema.ListAttribute{
-				MarkdownDescription: "Specifies a search list of Domain Names to be used by the client to locate not-fully-qualified domain names, in the configured order.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"ntp_servers": dschema.SetAttribute{
-				MarkdownDescription: "Set of IP addresses indicating NTP servers available to the client.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"time_servers": dschema.SetAttribute{
-				MarkdownDescription: "Set of RFC 868 time servers available to the client.",
-				Computed:            true,
-				ElementType:         types.StringType,
-			},
-			"next_server": dschema.StringAttribute{
-				MarkdownDescription: "Next server IP address.",
-				Computed:            true,
-			},
-			"tftp_server": dschema.StringAttribute{
-				MarkdownDescription: "TFTP server address or fqdn.",
-				Computed:            true,
-			},
-			"tftp_bootfile": dschema.StringAttribute{
-				MarkdownDescription: "Boot filename to request.",
-				Computed:            true,
-			},
-			"description": dschema.StringAttribute{
-				MarkdownDescription: "Optional description here for your reference (not parsed).",
-				Computed:            true,
 			},
 		},
 	}
@@ -304,17 +239,28 @@ func convertDhcpv4SubnetSchemaToStruct(d *dhcpv4SubnetResourceModel) (*kea.Subne
 		MatchClientId:         tools.BoolToString(d.MatchClientId.ValueBool()),
 		OptionDataAutoCollect: tools.BoolToString(d.AutoCollect.ValueBool()),
 		OptionData: kea.OptionDataV4{
-			DomainNameServers: tools.SetToStringSlice(d.DomainNameServers),
-			DomainSearch:      tools.ListToStringSlice(d.DomainSearch),
-			Routers:           tools.SetToStringSlice(d.Routers),
-			StaticRoutes:      strings.Join(routePieceList, ";"),
-			DomainName:        d.DomainName.ValueString(),
-			NtpServers:        tools.SetToStringSlice(d.NTPServers),
-			TimeServers:       tools.SetToStringSlice(d.TimeServers),
-			TftpServerName:    d.TFTPServer.ValueString(),
-			BootFileName:      d.TFTPBootfile.ValueString(),
+			DomainNameServers:    tools.SetToStringSlice(d.DomainNameServers),
+			DomainSearch:         tools.ListToStringSlice(d.DomainSearch),
+			Routers:              tools.SetToStringSlice(d.Routers),
+			StaticRoutes:         strings.Join(routePieceList, ";"),
+			DomainName:           d.DomainName.ValueString(),
+			NtpServers:           tools.SetToStringSlice(d.NTPServers),
+			TimeServers:          tools.SetToStringSlice(d.TimeServers),
+			TftpServerName:       d.TFTPServer.ValueString(),
+			BootFileName:         d.TFTPBootfile.ValueString(),
+			ClasslessStaticRoute: classlessStaticRoutesPtr(d.ClasslessStaticRoutes),
+			V6OnlyPreferred:      int64Ptr(d.V6OnlyPreferred),
+			V4Dnr:                d.V4Dnr.ValueStringPointer(),
 		},
-		Description: d.Description.ValueString(),
+		Option:        setPtr(d.Options),
+		Allocator:     selectedMapPtr(d.Allocator),
+		PingCheck:     tools.BoolToString(d.PingCheck.ValueBool()),
+		Interface:     selectedMapPtr(d.Interface),
+		MatchCode:     (*api.SelectedMap)(int64Ptr(d.MatchCode)),
+		MatchEncoding: selectedMapPtr(d.MatchEncoding),
+		MatchData:     d.MatchData.ValueStringPointer(),
+		SubnetId:      int64OrUnset(d.SubnetId),
+		Description:   d.Description.ValueString(),
 	}, nil
 }
 
@@ -335,6 +281,18 @@ func convertDhcpv4SubnetStructToSchema(d *kea.SubnetV4) (*dhcpv4SubnetResourceMo
 		TFTPServer:        types.StringValue(d.OptionData.TftpServerName),
 		TFTPBootfile:      types.StringValue(d.OptionData.BootFileName),
 		Description:       types.StringValue(d.Description),
+
+		Options:               tools.StringSliceToSet(deref(d.Option)),
+		Allocator:             types.StringValue(string(deref(d.Allocator))),
+		PingCheck:             types.BoolValue(tools.StringToBool(d.PingCheck)),
+		Interface:             types.StringValue(string(deref(d.Interface))),
+		MatchCode:             types.Int64Value(tools.StringToInt64(string(deref(d.MatchCode)))),
+		MatchEncoding:         types.StringValue(string(deref(d.MatchEncoding))),
+		MatchData:             types.StringValue(deref(d.MatchData)),
+		SubnetId:              types.Int64Value(tools.StringToInt64(d.SubnetId)),
+		ClasslessStaticRoutes: classlessStaticRoutesFromString(deref(d.OptionData.ClasslessStaticRoute)),
+		V6OnlyPreferred:       types.Int64Value(tools.StringToInt64(deref(d.OptionData.V6OnlyPreferred))),
+		V4Dnr:                 types.StringValue(deref(d.OptionData.V4Dnr)),
 	}
 
 	v, _ := types.SetValue(
@@ -401,6 +359,10 @@ type dhcpv4SubnetResourceModelV0 struct {
 func dhcpv4SubnetResourceSchemaV0() schema.Schema {
 	previous := dhcpv4SubnetResourceSchema()
 	previous.Version = 0
-	delete(previous.Attributes, "valid_lifetime")
+	// Attributes added after schema version 0; their state starts out null.
+	for _, a := range []string{"valid_lifetime", "options", "allocator", "ping_check", "interface", "match_code", "match_encoding",
+		"match_data", "subnet_id", "classless_static_routes", "v6_only_preferred", "v4_dnr"} {
+		delete(previous.Attributes, a)
+	}
 	return previous
 }
