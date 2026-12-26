@@ -7,7 +7,7 @@ import (
 	"github.com/browningluke/opnsense-go/pkg/radvd"
 )
 
-// OPNsense before 26.7 has no AdvCurHopLimit and returns it empty; radvd then
+// OPNsense before 26.1.7 has no AdvCurHopLimit and returns it empty; radvd then
 // uses 64, so the read reports the default instead of drifting to -1.
 func TestConvertEntryStructToSchemaHopLimit(t *testing.T) {
 	for _, tc := range []struct {
@@ -15,9 +15,9 @@ func TestConvertEntryStructToSchemaHopLimit(t *testing.T) {
 		hopLimit string
 		want     int64
 	}{
-		{"26.7", "32", 32},
-		{"26.7 unspecified", "0", 0},
-		{"before 26.7", "", 64},
+		{"26.1.7+", "32", 32},
+		{"26.1.7+ unspecified", "0", 0},
+		{"before 26.1.7", "", 64},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := convertEntryStructToSchema(&radvd.Entry{
