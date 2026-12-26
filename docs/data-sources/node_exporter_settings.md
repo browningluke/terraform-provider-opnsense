@@ -3,12 +3,12 @@
 page_title: "opnsense_node_exporter_settings Data Source - terraform-provider-opnsense"
 subcategory: ""
 description: |-
-  Read the Prometheus node exporter (os-node_exporter plugin) settings.
+  Prometheus node exporter settings (Services > Prometheus Exporter). Requires the os-node_exporter plugin. The exporter serves machine metrics over HTTP on /metrics without authentication or TLS: limit access with listen_address and firewall rules. This is a singleton that always exists, so it must be imported before Terraform manages it (id = "node_exporter_settings"); destroying it only removes it from state.
 ---
 
 # opnsense_node_exporter_settings (Data Source)
 
-Read the Prometheus node exporter (os-node_exporter plugin) settings.
+Prometheus node exporter settings (Services > Prometheus Exporter). Requires the `os-node_exporter` plugin. The exporter serves machine metrics over HTTP on `/metrics` without authentication or TLS: limit access with `listen_address` and firewall rules. This is a singleton that always exists, so it must be imported before Terraform manages it (`id = "node_exporter_settings"`); destroying it only removes it from state.
 
 ## Example Usage
 
@@ -21,17 +21,18 @@ data "opnsense_node_exporter_settings" "settings" {}
 
 ### Read-Only
 
-- `collector_cpu` (Boolean) Whether the CPU collector (CPU statistics) is enabled.
-- `collector_devstat` (Boolean) Whether the DEVSTAT collector (device statistics) is enabled.
-- `collector_exec` (Boolean) Whether the EXEC collector (execution statistics) is enabled.
-- `collector_filesystem` (Boolean) Whether the FILESYSTEM collector (filesystem statistics) is enabled.
-- `collector_loadavg` (Boolean) Whether the LOADAVG collector (load average statistics) is enabled.
-- `collector_meminfo` (Boolean) Whether the MEMINFO collector (memory statistics) is enabled.
-- `collector_netdev` (Boolean) Whether the NETDEV collector (network interface statistics) is enabled.
-- `collector_ntp` (Boolean) Whether the NTP collector (NTP statistics) is enabled.
-- `collector_time` (Boolean) Whether the TIME collector (current time statistics) is enabled.
-- `collector_zfs` (Boolean) Whether the ZFS collector (ZFS statistics) is enabled.
-- `enabled` (Boolean) Whether the node exporter is enabled.
-- `id` (String) Fixed identifier, always `node_exporter_settings`.
-- `listen_address` (String) IP address the exporter listens on.
-- `listen_port` (Number) TCP port the exporter listens on.
+- `collector_cpu` (Boolean) Enable the CPU collector. Unset keeps the current value.
+- `collector_devstat` (Boolean) Enable the DEVSTAT collector. Unset keeps the current value.
+- `collector_exec` (Boolean) Enable the EXEC collector. Unset keeps the current value.
+- `collector_filesystem` (Boolean) Enable the FILESYSTEM collector. Unset keeps the current value.
+- `collector_interrupts` (Boolean) Enable the INTERRUPTS collector. The plugin stores this flag, but its service template does not use it. Unset keeps the current value.
+- `collector_loadavg` (Boolean) Enable the LOADAVG collector. Unset keeps the current value.
+- `collector_meminfo` (Boolean) Enable the MEMINFO collector. Unset keeps the current value.
+- `collector_netdev` (Boolean) Enable the NETDEV collector. Unset keeps the current value.
+- `collector_ntp` (Boolean) Enable the NTP collector. Unset keeps the current value.
+- `collector_time` (Boolean) Enable the TIME collector. Unset keeps the current value.
+- `collector_zfs` (Boolean) Enable the ZFS collector. Unset keeps the current value.
+- `enabled` (Boolean) This will activate the node_exporter plugin. Unset keeps the current value.
+- `id` (String) Always `node_exporter_settings`.
+- `listen_address` (String) Set node_exporter's listen address. By default, node_exporter will listen on 0.0.0.0 (all interfaces). Unset keeps the current value.
+- `listen_port` (Number) Set node_exporter's listen port. By default, node_exporter will listen on port 9100. Unset keeps the current value.
