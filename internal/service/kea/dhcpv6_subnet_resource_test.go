@@ -148,3 +148,74 @@ resource "opnsense_kea_dhcpv6_subnet" "test" {
 }
 `, fields) + dataSourceConfig("opnsense_kea_dhcpv6_subnet")
 }
+
+// An update that doesn't mention the ddns_* attributes keeps them (step 3).
+func TestAccKeaDhcpv6SubnetResource_Ddns(t *testing.T) {
+	const res = "opnsense_kea_dhcpv6_subnet.test"
+	checks := resource.ComposeAggregateTestCheckFunc(
+		resource.TestCheckResourceAttr(res, "ddns_forward_zone", "home.arpa."),
+		resource.TestCheckResourceAttr(res, "ddns_reverse_zone", "5.1.2.0.0.0.d.f.ip6.arpa."),
+		resource.TestCheckResourceAttr(res, "ddns_dns_server", "2001:db8::53"),
+		resource.TestCheckResourceAttr(res, "ddns_dns_port", "5353"),
+		resource.TestCheckResourceAttr(res, "ddns_domain_key_algorithm", "hmac-sha512"),
+		resource.TestCheckResourceAttr(res, "ddns_update_on_renew", "true"),
+		resource.TestCheckResourceAttr(res, "ddns_conflict_resolution_mode", "check-exists-with-dhcid"),
+		checkDataSourcePairs("opnsense_kea_dhcpv6_subnet", subnetDdnsDataSourceAttrs...),
+	)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.KeaDhcpv6PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDhcpv6SubnetDdnsConfig("first", `
+  ddns_forward_zone             = "home.arpa."
+  ddns_reverse_zone             = "5.1.2.0.0.0.d.f.ip6.arpa."
+  ddns_dns_server               = "2001:db8::53"
+  ddns_dns_port                 = 5353
+  ddns_domain_key_name          = "tf-acc-key"
+  ddns_domain_key_secret        = "c2VjcmV0c2VjcmV0c2VjcmV0"
+  ddns_domain_key_algorithm     = "hmac-sha512"
+  ddns_update_on_renew          = true
+  ddns_conflict_resolution_mode = "check-exists-with-dhcid"`),
+				Check: checks,
+			},
+			{ResourceName: res, ImportState: true, ImportStateVerify: true},
+			{Config: testAccDhcpv6SubnetDdnsConfig("second", ""), Check: checks},
+			{
+				Config: testAccDhcpv6SubnetDdnsConfig("second", `
+  ddns_forward_zone             = ""
+  ddns_reverse_zone             = ""
+  ddns_dns_server               = ""
+  ddns_dns_port                 = -1
+  ddns_domain_key_name          = ""
+  ddns_domain_key_secret        = ""
+  ddns_domain_key_algorithm     = ""
+  ddns_update_on_renew          = false
+  ddns_conflict_resolution_mode = ""`),
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr(res, "ddns_forward_zone", ""),
+					resource.TestCheckResourceAttr(res, "ddns_dns_port", "-1"),
+					resource.TestCheckResourceAttr(res, "ddns_conflict_resolution_mode", ""),
+				),
+			},
+			{
+				Config:           testAccDhcpv6SubnetDdnsConfig("second", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}},
+			},
+		},
+	})
+}
+
+var subnetDdnsDataSourceAttrs = []string{"ddns_forward_zone", "ddns_reverse_zone", "ddns_qualifying_suffix", "ddns_dns_server", "ddns_dns_port",
+	"ddns_domain_key_name", "ddns_domain_key_algorithm", "ddns_override_no_update", "ddns_override_client_update", "ddns_update_on_renew",
+	"ddns_conflict_resolution_mode"}
+
+func testAccDhcpv6SubnetDdnsConfig(description, fields string) string {
+	return fmt.Sprintf(`
+resource "opnsense_kea_dhcpv6_subnet" "test" {
+  subnet      = "fd00:215::/64"
+  interface   = "wan"
+  description = %q%s
+}
+`, description, fields) + dataSourceConfig("opnsense_kea_dhcpv6_subnet")
+}
