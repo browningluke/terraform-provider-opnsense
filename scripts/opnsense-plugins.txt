@@ -2,6 +2,7 @@
 # One package per line. Acceptance tests for plugin-backed resources call
 # acctest.PluginPreCheck so they skip on instances without the plugin.
 os-acme-client
+os-bind
 os-caddy
 os-ddclient
 os-frr
