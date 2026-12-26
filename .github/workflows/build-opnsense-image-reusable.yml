@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Compute OPNsense image cache key
         id: key
         run: echo "key=opnsense-image-${{ env.OPNSENSE_SHA1 }}-${{ env.OPNSENSE_TARGET_PATCH }}-kvm-${{ hashFiles('scripts/upgrade-opnsense.py', 'scripts/install-plugins.py', 'scripts/opnsense-plugins.txt') }}" >> "$GITHUB_OUTPUT"
@@ -50,7 +50,7 @@ jobs:
       - name: Restore OPNsense image cache
         id: cache
         if: ${{ !inputs.rebuild }}
-        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: opnsense-images
           key: ${{ steps.key.outputs.key }}
@@ -138,12 +138,12 @@ jobs:
         run: kill -9 ${{ steps.start-vm.outputs.qemu-pid }} || true
       - name: Save OPNsense image cache
         if: steps.cache.outputs.cache-matched-key == ''
-        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: opnsense-images
           key: ${{ steps.key.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.artifact-name }}
           path: opnsense-images
