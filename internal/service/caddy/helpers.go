@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
@@ -59,21 +58,6 @@ func optSet(desc string, def ...string) schema.SetAttribute {
 		Computed:            true,
 		Default:             setdefault.StaticValue(types.SetValueMust(types.StringType, stringValues(def))),
 	}
-}
-
-func optList(desc string, def ...string) schema.ListAttribute {
-	return schema.ListAttribute{
-		MarkdownDescription: desc,
-		ElementType:         types.StringType,
-		Optional:            true,
-		Computed:            true,
-		Default:             listdefault.StaticValue(types.ListValueMust(types.StringType, stringValues(def))),
-	}
-}
-
-func withSetValidator(a schema.SetAttribute, v validator.Set) schema.SetAttribute {
-	a.Validators = append(a.Validators, v)
-	return a
 }
 
 func sensitive(a schema.StringAttribute) schema.StringAttribute {

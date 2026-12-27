@@ -31,7 +31,7 @@ func protoV6ProviderFactoriesInit(ctx context.Context, providerNames ...string) 
 
 	for _, name := range providerNames {
 		if name == ProviderName {
-			serverFactory, _, err := provider.ProtoV6ProviderServerFactory(ctx)
+			serverFactory, _, err := provider.ProtoV6ProviderServerFactory(ctx, "test")
 			if err != nil {
 				log.Fatal(err)
 			}

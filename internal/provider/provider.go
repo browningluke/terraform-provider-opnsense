@@ -414,6 +414,6 @@ func (p *opnsenseProvider) EphemeralResources(ctx context.Context) []func() ephe
 	return ephemerals
 }
 
-func NewProvider(ctx context.Context) (provider.Provider, error) {
-	return &opnsenseProvider{}, nil
+func NewProvider(ctx context.Context, version string) (provider.Provider, error) {
+	return &opnsenseProvider{version: version}, nil
 }

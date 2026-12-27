@@ -113,7 +113,7 @@ func (r *natOneToOneResource) Read(ctx context.Context, req resource.ReadRequest
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("firewall nat 1:1 not present in remote, removing from state"))
+			tflog.Warn(ctx, "firewall nat 1:1 not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}
