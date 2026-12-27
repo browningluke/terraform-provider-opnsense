@@ -11,7 +11,7 @@ import (
 )
 
 func TestProvider(t *testing.T) {
-	opnsense, err := provider.NewProvider(context.Background())
+	opnsense, err := provider.NewProvider(context.Background(), "test")
 	if opnsense == nil || err != nil {
 		t.Fatal("provider.New() returned nil")
 	}

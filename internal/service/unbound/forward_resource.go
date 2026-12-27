@@ -152,7 +152,7 @@ func (r *forwardResource) Read(ctx context.Context, req resource.ReadRequest, re
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("forward not present in remote, removing from state"))
+			tflog.Warn(ctx, "forward not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}

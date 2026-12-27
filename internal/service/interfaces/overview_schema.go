@@ -79,16 +79,6 @@ type overviewVLANModel struct {
 	Parent types.String `tfsdk:"parent"`
 }
 
-type overviewLaggOptionsModel struct {
-	Flags       types.Set    `tfsdk:"flags"`
-	FlowIDShift types.String `tfsdk:"flowid_shift"`
-}
-
-type overviewLaggStatisticsModel struct {
-	ActivePorts types.String `tfsdk:"active_ports"`
-	Flapping    types.String `tfsdk:"flapping"`
-}
-
 var overviewIPv4AttrTypes = map[string]attr.Type{
 	"ipaddr":      types.StringType,
 	"vhid":        types.StringType,

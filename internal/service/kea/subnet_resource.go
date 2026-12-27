@@ -121,7 +121,7 @@ func (r *subnetResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("subnet not present in remote, removing from state"))
+			tflog.Warn(ctx, "subnet not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}

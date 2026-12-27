@@ -6,7 +6,6 @@ import (
 	"github.com/browningluke/terraform-provider-opnsense/internal/tools"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setdefault"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -52,14 +51,6 @@ func intOrEmpty(v types.Int64) string {
 		return ""
 	}
 	return tools.Int64ToString(v.ValueInt64())
-}
-
-func dsSet(desc string) dschema.SetAttribute {
-	return dschema.SetAttribute{MarkdownDescription: desc, ElementType: types.StringType, Computed: true}
-}
-
-func dsInt(desc string) dschema.Int64Attribute {
-	return dschema.Int64Attribute{MarkdownDescription: desc, Computed: true}
 }
 
 func bridgeResourceSchema() schema.Schema {

@@ -1,7 +1,6 @@
 package interfaces
 
 import (
-	dschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -54,16 +53,4 @@ func computedStr(desc string) schema.StringAttribute {
 		Computed:            true,
 		PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 	}
-}
-
-func dsStr(desc string) dschema.StringAttribute {
-	return dschema.StringAttribute{MarkdownDescription: desc, Computed: true}
-}
-
-func dsBool(desc string) dschema.BoolAttribute {
-	return dschema.BoolAttribute{MarkdownDescription: desc, Computed: true}
-}
-
-func dsID(desc string) dschema.StringAttribute {
-	return dschema.StringAttribute{MarkdownDescription: desc, Required: true}
 }

@@ -121,7 +121,7 @@ func (r *hostOverrideResource) Read(ctx context.Context, req resource.ReadReques
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("host override not present in remote, removing from state"))
+			tflog.Warn(ctx, "host override not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}

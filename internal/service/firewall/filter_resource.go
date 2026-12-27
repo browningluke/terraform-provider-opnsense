@@ -156,7 +156,7 @@ func (r *filterResource) Read(ctx context.Context, req resource.ReadRequest, res
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("firewall filter not present in remote, removing from state"))
+			tflog.Warn(ctx, "firewall filter not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}

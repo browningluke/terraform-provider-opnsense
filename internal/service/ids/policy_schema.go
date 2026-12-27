@@ -58,7 +58,7 @@ func policyResourceSchema() schema.Schema {
 				setvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1))),
 			"actions": set("Rule configured action: only rules whose action is one of `disable`, `alert`, `drop` match (all when none selected).",
 				setvalidator.ValueStringsAre(stringvalidator.OneOf("disable", "alert", "drop"))),
-			"content": set("Metadata rules per category, as `<property>.<value>` (e.g. `signature_severity.Major`). "+
+			"content": set("Metadata rules per category, as `<property>.<value>` (e.g. `signature_severity.Major`). " +
 				"OPNsense only accepts values from the metadata of rules already downloaded."),
 			"new_action": schema.StringAttribute{
 				MarkdownDescription: "Action to perform when filter policy applies. One of `default` (keep the rule's action), `alert`, `drop`, `disable`. " +

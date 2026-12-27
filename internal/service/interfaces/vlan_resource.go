@@ -121,7 +121,7 @@ func (r *vlanResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	if err != nil {
 		var notFoundError *errs.NotFoundError
 		if errors.As(err, &notFoundError) {
-			tflog.Warn(ctx, fmt.Sprintf("vlan not present in remote, removing from state"))
+			tflog.Warn(ctx, "vlan not present in remote, removing from state")
 			resp.State.RemoveResource(ctx)
 			return
 		}
